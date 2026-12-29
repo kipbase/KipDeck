@@ -64,6 +64,19 @@ open --env KIPDECK_MOCK_UI=1 --env KIPDECK_MOCK_PAGE=settings-general \
 - Debug 是 ad-hoc 签名，Release 用开发证书签名，两者 Keychain ACL 不互通。
 - 头像通过 `XboxLiveClient.profile()` 读取 `GameDisplayPicRaw`，并按 XUID 缓存在 UserDefaults（`profile.avatarURLs`）。
 
+## 发布与 Push 流程（重要）
+
+- 每次用户让助手 push 代码时，**必须先询问用户本次要升级大版本（major）、中版本（minor）还是小版本（patch）**，不要自行决定。
+- 用户选择后执行 `./scripts/release.sh prepare <major|minor|patch>`，脚本会更新 `project.yml` 版本号并插入 `CHANGELOG.md` 新版本段落。
+- 然后根据本次改动补全 `CHANGELOG.md` 对应版本的内容（英文、每条面向用户，删除未使用的分类和所有 `TODO` 占位符）。
+- 确认 changelog 完整后执行 `./scripts/release.sh publish`，脚本会提交、创建 `vX.Y.Z` 标签并推送分支和标签；标签推送会触发 GitHub Actions 构建并发布 Release。
+- 推送前确保仓库已配置 `origin` 远程；如没有，先提示用户创建远程仓库，不要伪造远程地址。
+
+## README 语言同步（重要）
+
+- `README.md` 是英文主 README，顶部必须有简体中文链接 `README.zh-CN.md`；`README.zh-CN.md` 顶部必须有 English 链接。
+- 以后修改 README 内容时必须同步更新 `README.md` 和 `README.zh-CN.md`，保持两份内容一致。
+
 ## 协作偏好
 
 - 修改后简述改了什么即可；默认不贴代码 diff，除非用户要求。

@@ -1,122 +1,156 @@
 # KipDeck
 
-一个面向 macOS 的原生 SwiftUI XBOX 串流客户端（非官方）。
+English | [简体中文](README.zh-CN.md)
 
-> KipDeck 与 Microsoft、XBOX 无关。目前仅支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），不支持 xCloud 云游戏与 PlayStation 串流。
+A native SwiftUI streaming client for XBOX consoles on macOS (unofficial).
 
-## 功能
+> KipDeck is not affiliated with Microsoft or XBOX. It currently supports XBOX
+> console streaming (xHome) under the same Microsoft account only. xCloud and
+> PlayStation streaming are not supported.
 
-- **账号登录**：Microsoft 设备码授权，凭据保存在系统 Keychain，可自动登录
-- **主机管理**：查看 XBOX 主机列表与状态，支持刷新、远程唤醒
-- **xHome 串流**：16:9 可缩放窗口，硬件解码、音频、手柄输入与震动反馈
-- **画面增强**：
-  - MetalFX 超分辨率
-  - 锐化（关闭 / 低 / 中 / 高）
-  - HDR 色调映射（SDR 转 HDR；未检测到 HDR 显示器时不可用，串流窗口移动到非 HDR 屏幕时自动暂停）
-  - 帧生成（实验性；30→60 / 60→120，需设备支持 VideoToolbox 帧插值，60→120 还需要 119Hz 以上显示器）
-- **串流设置**：
-  - 视频编码：H264 / H265 / 自动
-  - 最高码率：自动 / 10–80 Mbps
-  - 默认串流画质：720p / 1080p / 1440p / 自动
-  - 串流时开启主机电源（默认关闭，关闭时从待机状态直接串流）
-- **串流内控制**：悬浮控制条、画面调整菜单、实时统计信息（左上角，可切换）、手柄状态、只读键盘映射查看、`Esc` 断开
-- **手柄与键盘**：支持系统 GameController 手柄、震动测试、可编辑键盘映射；连接手柄后自动生效
-- **界面**：原生 SwiftUI + Liquid Glass，支持明亮 / 暗黑 / 跟随系统，可切换简体中文
+## Features
 
-## 系统要求
+- **Sign-in**: Microsoft device-code authorization; credentials are stored in the
+  system Keychain and saved accounts can sign in automatically.
+- **Consoles**: View XBOX console models and power states, refresh the list, and
+  wake consoles remotely.
+- **xHome streaming**: Resizable 16:9 stream window with hardware decoding, audio,
+  controller input, and rumble feedback.
+- **Picture enhancements**:
+  - MetalFX super resolution
+  - Sharpening (Off / Low / Medium / High)
+  - HDR tone mapping (maps SDR content to the HDR display range; unavailable when
+    no HDR display is detected, and pauses automatically when the stream window
+    moves to a non-HDR display)
+  - Frame generation (experimental; 30→60 / 60→120, requires VideoToolbox frame
+    interpolation support; 60→120 also requires a display with 119Hz or higher)
+- **Streaming settings**:
+  - Video codec: H264 / H265 / Automatic
+  - Maximum bitrate: Automatic / 10–80 Mbps
+  - Default stream quality: 720p / 1080p / 1440p / Automatic
+  - Power on console when streaming (off by default; when off, KipDeck streams
+    directly from Connected Standby)
+- **In-stream controls**: hover control bar, picture adjustment menu, toggleable
+  statistics overlay (top-left), controller status, read-only keyboard mapping
+  viewer, and `Esc` to disconnect.
+- **Controllers & keyboard**: Supports system GameController-compatible gamepads,
+  rumble test, and editable keyboard mappings; connected controllers work
+  automatically.
+- **Interface**: Native SwiftUI with Liquid Glass, light / dark / system themes,
+  and Simplified Chinese localization.
 
-- macOS 26 及以上
-- Apple Silicon（arm64）
+## Requirements
 
-> 构建需要 Xcode 27（Swift 6）以及 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+- macOS 26 or later
+- Apple Silicon (arm64)
 
-## 下载安装
+> Building requires Xcode 27 (Swift 6) and
+> [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-1. 前往 [Releases](../../releases/latest) 下载最新的 `KipDeck-<版本号>.zip`
-2. 解压后把 `KipDeck.app` 拖到「应用程序」
-3. 首次打开如果提示未验证开发者，右键点击 App 选择「打开」，或到「系统设置 → 隐私与安全性」中允许打开
+## Download
 
-首次启动会请求「本地网络」权限，请允许，否则无法发现和连接主机。
+1. Download the latest `KipDeck-<version>.zip` from
+   [Releases](../../releases/latest).
+2. Unzip it and move `KipDeck.app` to Applications.
+3. If macOS blocks the first launch, right-click the app and choose **Open**, or
+   allow it in **System Settings → Privacy & Security**.
 
-使用前请确认 XBOX 已开启「远程功能」（设置 → 设备和连接 → 远程功能），并且主机与 KipDeck 登录的是同一个 Microsoft 账号。
+On first launch, allow the **Local Network** permission; otherwise KipDeck cannot
+discover or connect to your console.
 
-## 从源码构建
+Make sure **Remote features** is enabled on your XBOX (Settings → Devices &
+connections → Remote features), and that the console and KipDeck are signed in to
+the same Microsoft account.
+
+## Build from Source
 
 ```bash
-git clone <你的仓库地址> KipDeck
+git clone <your-repository-url> KipDeck
 cd KipDeck
 brew install xcodegen
 ./scripts/build.sh
 open dist/KipDeck.app
 ```
 
-`scripts/build.sh` 会执行：
+`scripts/build.sh` does the following:
 
-1. `xcodegen generate` 生成 Xcode 工程
-2. `xcodebuild` 构建 Release
-3. 拷贝到 `dist/KipDeck.app`
-4. 优先使用本机签名证书，找不到证书时回退为 ad-hoc 签名
+1. Generates the Xcode project with `xcodegen generate`
+2. Builds the Release configuration with `xcodebuild`
+3. Copies the app to `dist/KipDeck.app`
+4. Signs with a local signing identity when available, otherwise falls back to
+   ad-hoc signing
 
-也可以先执行 `xcodegen generate`，然后直接用 Xcode 打开 `KipDeck.xcodeproj` 运行。
+You can also run `xcodegen generate` and open `KipDeck.xcodeproj` in Xcode.
 
-可选环境变量：
+Optional environment variables:
 
-- `KIPDECK_VERSION`：覆盖构建产物的版本号（默认读取 `project.yml`）
-- `KIPDECK_BUILD_NUMBER`：覆盖构建号
-- `KIPDECK_SIGN_IDENTITY`：指定签名证书名称
+- `KIPDECK_VERSION`: overrides the version embedded in the built app
+- `KIPDECK_BUILD_NUMBER`: overrides the build number
+- `KIPDECK_SIGN_IDENTITY`: selects a specific code-signing identity
 
-### 开发预览
+### Development Preview
 
-Debug 构建支持假数据预览，跳过登录和联网：
+Debug builds support a mock UI preview that skips sign-in and networking:
 
 ```bash
 KIPDECK_MOCK_UI=1 ./build/DerivedData/Build/Products/Debug/KipDeck.app/Contents/MacOS/KipDeck
-# 可选：KIPDECK_MOCK_PAGE=settings-general|settings-streaming|settings-controller|settings-about
+# Optional: KIPDECK_MOCK_PAGE=settings-general|settings-streaming|settings-controller|settings-about
 ```
 
-## 目录结构
+## Project Layout
 
 ```
 KipDeck/
-├─ project.yml                      # XcodeGen 工程定义
+├─ project.yml                      # XcodeGen project definition
 ├─ Sources/KipDeck/
-│  ├─ App/                          # AppModel、设置存储、账号与 HDR 检测
-│  ├─ Stream/                       # StreamSession、视频宿主、键盘映射
-│  └─ Views/                        # 登录、主机、串流、设置、统计叠层等
-├─ Resources/                       # Info.plist、AppIcon
-├─ Vendor/StarfoldPackages/         # XboxKit + StreamKit（MIT，含 KipDeck 修改）
-├─ scripts/build.sh                 # 一键构建与签名
-├─ .github/workflows/release.yml    # 推送 v* 标签时自动构建并发布 Release
-└─ docs/                            # 设计素材与截图
+│  ├─ App/                          # AppModel, settings, account and HDR detection
+│  ├─ Stream/                       # StreamSession, video host, keyboard mapping
+│  └─ Views/                        # Login, consoles, stream, settings, statistics
+├─ Resources/                       # Info.plist, AppIcon
+├─ Vendor/StarfoldPackages/         # XboxKit + StreamKit (MIT, local KipDeck changes)
+├─ scripts/build.sh                 # Build and sign
+├─ scripts/release.sh               # Bump version, update changelog, tag and push
+├─ CHANGELOG.md                     # Release notes
+├─ .github/workflows/release.yml    # Build and publish a Release on v* tags
+└─ docs/                            # Design assets and screenshots
 ```
 
-## 发布版本
+## Releasing
 
-仓库配置了 GitHub Actions。推送形如 `v0.2.0` 的 tag 后，会自动构建、打包 zip 并创建 GitHub Release：
+Pushing a `v*` tag triggers GitHub Actions to build the app, package a zip with a
+checksum, and create a GitHub Release:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+./scripts/release.sh prepare patch   # or minor / major; updates version + CHANGELOG
+# edit CHANGELOG.md
+./scripts/release.sh publish         # commit, tag vX.Y.Z, push branch and tag
 ```
 
-也可以在 GitHub 仓库页面手动创建 Release 并上传本地构建的 zip。
+You can also create a Release manually on GitHub and upload a locally built zip.
 
-## 已知限制
+## Known Limitations
 
-- 当前仅支持同一 Microsoft 账号下的 XBOX 主机（xHome）
-- PlayStation 串流尚未实现，设置页的 PlayStation 标签目前为占位
-- HDR 色调映射是把 SDR 画面映射到 HDR 显示器亮度范围，不是原生 HDR 串流
-- 帧生成是实验性功能，会增加输入延迟，且 10-bit HDR / 大于 2560×1440 的流可能无法插帧
-- 不支持 xCloud、多账号切换、录制与画中画
+- Only XBOX consoles under the same Microsoft account (xHome) are supported.
+- PlayStation streaming is not implemented yet; the PlayStation tab in Settings is
+  a placeholder.
+- HDR tone mapping maps SDR content to the HDR display brightness range; it is not
+  native HDR streaming.
+- Frame generation is experimental, adds input latency, and may not work with
+  10-bit HDR streams or streams larger than 2560×1440.
+- xCloud, multi-account switching, recording, and picture-in-picture are not
+  implemented.
 
-## 参与贡献
+## Contributing
 
-欢迎提交 Issue 和 Pull Request，提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)。
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+and [AGENTS.md](AGENTS.md) before contributing.
 
-## 致谢与许可
+## Acknowledgements & License
 
-- 串流协议与渲染来自 [Starfold](https://github.com/JarvanSun/Starfold) 的 `XboxKit` / `StreamKit`（MIT License，Copyright Jiawen Sun），本项目在 `Vendor/StarfoldPackages/` 中携带了带有本地修改的版本
-- WebRTC 来自 [LiveKit WebRTC](https://github.com/livekit/webrtc-xcframework)
-- 完整第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- Streaming protocol and rendering are based on [Starfold](https://github.com/JarvanSun/Starfold)'s
+  `XboxKit` / `StreamKit` (MIT License, Copyright Jiawen Sun). A vendored copy with
+  local KipDeck changes lives in `Vendor/StarfoldPackages/`.
+- WebRTC is provided by [LiveKit WebRTC](https://github.com/livekit/webrtc-xcframework).
+- See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full third-party notices.
 
-本项目以 [MIT License](LICENSE) 开源。
+KipDeck is released under the [MIT License](LICENSE).

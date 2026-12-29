@@ -22,4 +22,4 @@
 
 ## 发布
 
-维护者推送 `v*` 标签后会由 `.github/workflows/release.yml` 自动构建并发布 Release。
+维护者使用 `./scripts/release.sh prepare <major|minor|patch>` 升级版本并补充 `CHANGELOG.md`，再执行 `./scripts/release.sh publish` 提交、打 `v*` 标签并推送；随后由 `.github/workflows/release.yml` 自动构建并发布 Release。
