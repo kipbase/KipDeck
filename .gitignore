@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode / build outputs
+build/
+DerivedData/
+dist/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.xcresult
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Upstream Starfold checkout kept locally for reference.
+# The packages KipDeck actually builds against are vendored in Vendor/StarfoldPackages/.
+/Vendor/Starfold/
+
+# Local environment files
+.env
+.env.*

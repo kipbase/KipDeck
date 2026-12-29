@@ -1,0 +1,497 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1041EABE170E6C3E36BF9D12 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8520419EF6901B201774F468 /* SettingsView.swift */; };
+		11354D7E1A0ED2C06E67D84B /* ConsolesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9840AD789FF3447C74CAC65 /* ConsolesView.swift */; };
+		150BFCB91AF969347C377674 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0F49817D917CAE851D8C722 /* Assets.xcassets */; };
+		16613DFF84E0535901FBDB03 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAEE5EF0CCFB519916C0F0B /* RootView.swift */; };
+		26F78CBD09E954FF81FBAF6F /* StreamVideoHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6259783D37F73C94630678 /* StreamVideoHostView.swift */; };
+		34A26664F05BBC74C293BAC3 /* HDRDisplaySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */; };
+		38DA614F6B9E946D700A83D0 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D14E567BADD6A86C7C11C6 /* SettingsStore.swift */; };
+		3F4885E75D80CA66D61311C1 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCD684B5BD30C956AC28295F /* AppModel.swift */; };
+		58F278C62B41811C1D467B6D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42735C14E9E32CAA9F9EC46 /* Theme.swift */; };
+		5A65D2D9601B750755746514 /* KipDeckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F379252E0D60F2A82673C43 /* KipDeckApp.swift */; };
+		5FD416E187344120FBC5AB4F /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8544FD8B977B83F1A360EF /* LoginView.swift */; };
+		92F77F0C9443CF2C3F7F2ACE /* StreamStatisticsOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10C5B0967F5D96B3F0170A90 /* StreamStatisticsOverlay.swift */; };
+		97AFD828F220AA8D7193854B /* StreamKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9EF87373BDD15430D0584545 /* StreamKit */; };
+		A1D9DCD8F588AB3F144A94E7 /* StreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7E3D58D90DC8DE6D7A8DD9 /* StreamView.swift */; };
+		BCF629D6B890BBC43D2D92F0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94BDCA3692ADA5273995760C /* AppDelegate.swift */; };
+		BF6DA97F54C3A933AB6E541E /* StreamSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D41BD307835F3B95FC31D8 /* StreamSession.swift */; };
+		C1900BA1174D320BD89616B7 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F03D3AFC2130A932083FE4 /* MainView.swift */; };
+		C5B5CE115E5DEC581F531471 /* KeyboardMappingEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83FFBC201A4D2EFD4653A85 /* KeyboardMappingEditor.swift */; };
+		C6F184C70A08FBB125526D89 /* XboxKit in Frameworks */ = {isa = PBXBuildFile; productRef = ED864A174D5C9127074C1E37 /* XboxKit */; };
+		CF7F272E4D77A97A82E612C1 /* StreamKeyboardMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ACFC48E3087B204B84498DD /* StreamKeyboardMapping.swift */; };
+		D6AF40E71ECDCA4DD73CE0F7 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6665F2D00E0734417B54061 /* AppConfig.swift */; };
+		F4F893166F18CBB68C05A9F8 /* PreviewSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65ED824AEDF8188C78FA3031 /* PreviewSupport.swift */; };
+		FA10E00056765D128AC9ADDC /* KeyboardMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D8EA2E0B17082D4E8797E /* KeyboardMapping.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		10C5B0967F5D96B3F0170A90 /* StreamStatisticsOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamStatisticsOverlay.swift; sourceTree = "<group>"; };
+		1B8544FD8B977B83F1A360EF /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		1F7E3D58D90DC8DE6D7A8DD9 /* StreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamView.swift; sourceTree = "<group>"; };
+		2041672861B16323B7AABC4F /* XboxKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = XboxKit; path = Vendor/StarfoldPackages/XboxKit; sourceTree = SOURCE_ROOT; };
+		2F379252E0D60F2A82673C43 /* KipDeckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KipDeckApp.swift; sourceTree = "<group>"; };
+		3ACFC48E3087B204B84498DD /* StreamKeyboardMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamKeyboardMapping.swift; sourceTree = "<group>"; };
+		65ED824AEDF8188C78FA3031 /* PreviewSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSupport.swift; sourceTree = "<group>"; };
+		84F03D3AFC2130A932083FE4 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		8520419EF6901B201774F468 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		94BDCA3692ADA5273995760C /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		98D14E567BADD6A86C7C11C6 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		9A6259783D37F73C94630678 /* StreamVideoHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamVideoHostView.swift; sourceTree = "<group>"; };
+		BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HDRDisplaySupport.swift; sourceTree = "<group>"; };
+		BEAEE5EF0CCFB519916C0F0B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		C42735C14E9E32CAA9F9EC46 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		C83FFBC201A4D2EFD4653A85 /* KeyboardMappingEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMappingEditor.swift; sourceTree = "<group>"; };
+		C9840AD789FF3447C74CAC65 /* ConsolesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsolesView.swift; sourceTree = "<group>"; };
+		CCD684B5BD30C956AC28295F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		CE2DF6A65DC02BA7568DDBC7 /* StreamKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = StreamKit; path = Vendor/StarfoldPackages/StreamKit; sourceTree = SOURCE_ROOT; };
+		D6665F2D00E0734417B54061 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		EBC05F87638D251A7DB639EF /* KipDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KipDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0F49817D917CAE851D8C722 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F64D8EA2E0B17082D4E8797E /* KeyboardMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMapping.swift; sourceTree = "<group>"; };
+		F8D41BD307835F3B95FC31D8 /* StreamSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamSession.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		89B78131600111F9FD5DF934 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C6F184C70A08FBB125526D89 /* XboxKit in Frameworks */,
+				97AFD828F220AA8D7193854B /* StreamKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1DDD34D383A058B576248F77 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F0F49817D917CAE851D8C722 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		28119F8E875B5E489237513B /* Previews */ = {
+			isa = PBXGroup;
+			children = (
+				65ED824AEDF8188C78FA3031 /* PreviewSupport.swift */,
+			);
+			path = Previews;
+			sourceTree = "<group>";
+		};
+		28D4E45DFA699EE60F5B651E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C9840AD789FF3447C74CAC65 /* ConsolesView.swift */,
+				C83FFBC201A4D2EFD4653A85 /* KeyboardMappingEditor.swift */,
+				1B8544FD8B977B83F1A360EF /* LoginView.swift */,
+				84F03D3AFC2130A932083FE4 /* MainView.swift */,
+				BEAEE5EF0CCFB519916C0F0B /* RootView.swift */,
+				8520419EF6901B201774F468 /* SettingsView.swift */,
+				10C5B0967F5D96B3F0170A90 /* StreamStatisticsOverlay.swift */,
+				1F7E3D58D90DC8DE6D7A8DD9 /* StreamView.swift */,
+				C42735C14E9E32CAA9F9EC46 /* Theme.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		508E813E391812B23CA80FBC /* Stream */ = {
+			isa = PBXGroup;
+			children = (
+				F64D8EA2E0B17082D4E8797E /* KeyboardMapping.swift */,
+				3ACFC48E3087B204B84498DD /* StreamKeyboardMapping.swift */,
+				F8D41BD307835F3B95FC31D8 /* StreamSession.swift */,
+				9A6259783D37F73C94630678 /* StreamVideoHostView.swift */,
+			);
+			path = Stream;
+			sourceTree = "<group>";
+		};
+		68E6E6D275ABF28B6C37D86A /* KipDeck */ = {
+			isa = PBXGroup;
+			children = (
+				8BF05E362430A48F689F538B /* App */,
+				28119F8E875B5E489237513B /* Previews */,
+				508E813E391812B23CA80FBC /* Stream */,
+				28D4E45DFA699EE60F5B651E /* Views */,
+			);
+			path = KipDeck;
+			sourceTree = "<group>";
+		};
+		76D639207A82AEA5D9FC08A3 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				68E6E6D275ABF28B6C37D86A /* KipDeck */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		7835A777134E2E3FDE6756BA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EBC05F87638D251A7DB639EF /* KipDeck.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8BF05E362430A48F689F538B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D6665F2D00E0734417B54061 /* AppConfig.swift */,
+				94BDCA3692ADA5273995760C /* AppDelegate.swift */,
+				CCD684B5BD30C956AC28295F /* AppModel.swift */,
+				BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */,
+				2F379252E0D60F2A82673C43 /* KipDeckApp.swift */,
+				98D14E567BADD6A86C7C11C6 /* SettingsStore.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A00AD4F7F0589D353A2F6BA7 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				CE2DF6A65DC02BA7568DDBC7 /* StreamKit */,
+				2041672861B16323B7AABC4F /* XboxKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		D803BD34F2F96F8038312C5F = {
+			isa = PBXGroup;
+			children = (
+				A00AD4F7F0589D353A2F6BA7 /* Packages */,
+				1DDD34D383A058B576248F77 /* Resources */,
+				76D639207A82AEA5D9FC08A3 /* Sources */,
+				7835A777134E2E3FDE6756BA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E65EBE8FF5DACF54E0969796 /* KipDeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DE54F923AB0EA26CB028970D /* Build configuration list for PBXNativeTarget "KipDeck" */;
+			buildPhases = (
+				C47C07FCB8573395955387C0 /* Sources */,
+				B3D900B6809FA59238940DC1 /* Resources */,
+				89B78131600111F9FD5DF934 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KipDeck;
+			packageProductDependencies = (
+				ED864A174D5C9127074C1E37 /* XboxKit */,
+				9EF87373BDD15430D0584545 /* StreamKit */,
+			);
+			productName = KipDeck;
+			productReference = EBC05F87638D251A7DB639EF /* KipDeck.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1A87FBCCF7760A49E51D6118 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					E65EBE8FF5DACF54E0969796 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = A7225D37001AD21D8B2E02E7 /* Build configuration list for PBXProject "KipDeck" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D803BD34F2F96F8038312C5F;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B348FCBBCD0C76556DF4FA77 /* XCLocalSwiftPackageReference "Vendor/StarfoldPackages/StreamKit" */,
+				985E812AB418D1D6F9F860CF /* XCLocalSwiftPackageReference "Vendor/StarfoldPackages/XboxKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7835A777134E2E3FDE6756BA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E65EBE8FF5DACF54E0969796 /* KipDeck */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B3D900B6809FA59238940DC1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				150BFCB91AF969347C377674 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C47C07FCB8573395955387C0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D6AF40E71ECDCA4DD73CE0F7 /* AppConfig.swift in Sources */,
+				BCF629D6B890BBC43D2D92F0 /* AppDelegate.swift in Sources */,
+				3F4885E75D80CA66D61311C1 /* AppModel.swift in Sources */,
+				11354D7E1A0ED2C06E67D84B /* ConsolesView.swift in Sources */,
+				34A26664F05BBC74C293BAC3 /* HDRDisplaySupport.swift in Sources */,
+				FA10E00056765D128AC9ADDC /* KeyboardMapping.swift in Sources */,
+				C5B5CE115E5DEC581F531471 /* KeyboardMappingEditor.swift in Sources */,
+				5A65D2D9601B750755746514 /* KipDeckApp.swift in Sources */,
+				5FD416E187344120FBC5AB4F /* LoginView.swift in Sources */,
+				C1900BA1174D320BD89616B7 /* MainView.swift in Sources */,
+				F4F893166F18CBB68C05A9F8 /* PreviewSupport.swift in Sources */,
+				16613DFF84E0535901FBDB03 /* RootView.swift in Sources */,
+				38DA614F6B9E946D700A83D0 /* SettingsStore.swift in Sources */,
+				1041EABE170E6C3E36BF9D12 /* SettingsView.swift in Sources */,
+				CF7F272E4D77A97A82E612C1 /* StreamKeyboardMapping.swift in Sources */,
+				BF6DA97F54C3A933AB6E541E /* StreamSession.swift in Sources */,
+				92F77F0C9443CF2C3F7F2ACE /* StreamStatisticsOverlay.swift in Sources */,
+				26F78CBD09E954FF81FBAF6F /* StreamVideoHostView.swift in Sources */,
+				A1D9DCD8F588AB3F144A94E7 /* StreamView.swift in Sources */,
+				58F278C62B41811C1D467B6D /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		040FFC217C68547D1D880985 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		31FC4B249F043F7800851EA2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				KIPBASE_MICROSOFT_CLIENT_ID = "1f907974-e22b-4810-a9de-d9647380c97e";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kipbase.KipDeck;
+				PRODUCT_NAME = KipDeck;
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		96DC86B0042D60FA9A33AF0F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				KIPBASE_MICROSOFT_CLIENT_ID = "1f907974-e22b-4810-a9de-d9647380c97e";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kipbase.KipDeck;
+				PRODUCT_NAME = KipDeck;
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
+		A9DDE6E5B601B8EF3541E733 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A7225D37001AD21D8B2E02E7 /* Build configuration list for PBXProject "KipDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				040FFC217C68547D1D880985 /* Debug */,
+				A9DDE6E5B601B8EF3541E733 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DE54F923AB0EA26CB028970D /* Build configuration list for PBXNativeTarget "KipDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				31FC4B249F043F7800851EA2 /* Debug */,
+				96DC86B0042D60FA9A33AF0F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		985E812AB418D1D6F9F860CF /* XCLocalSwiftPackageReference "Vendor/StarfoldPackages/XboxKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/StarfoldPackages/XboxKit;
+		};
+		B348FCBBCD0C76556DF4FA77 /* XCLocalSwiftPackageReference "Vendor/StarfoldPackages/StreamKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/StarfoldPackages/StreamKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9EF87373BDD15430D0584545 /* StreamKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StreamKit;
+		};
+		ED864A174D5C9127074C1E37 /* XboxKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = XboxKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 1A87FBCCF7760A49E51D6118 /* Project object */;
+}

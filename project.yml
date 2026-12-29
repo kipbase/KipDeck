@@ -1,0 +1,65 @@
+name: KipDeck
+
+options:
+  bundleIdPrefix: com.kipbase
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  xcodeVersion: "27.0"
+
+packages:
+  XboxKit:
+    path: Vendor/StarfoldPackages/XboxKit
+  StreamKit:
+    path: Vendor/StarfoldPackages/StreamKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    ENABLE_HARDENED_RUNTIME: NO
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  KipDeck:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/KipDeck
+      - path: Resources/Assets.xcassets
+        buildPhase: resources
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: KipDeck
+        CFBundleName: KipDeck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: "26.0"
+        LSApplicationCategoryType: public.app-category.entertainment
+        NSHighResolutionCapable: true
+        NSPrincipalClass: NSApplication
+        GCSupportsControllerUserInteraction: true
+        GCSupportsGameMode: true
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: KipDeck 需要访问本地网络，以便连接同一网络下的 XBOX 主机进行串流。
+        KipbaseMicrosoftClientID: $(KIPBASE_MICROSOFT_CLIENT_ID)
+    settings:
+      base:
+        # Bundle ID: com.kipbase.KipDeck
+        PRODUCT_BUNDLE_IDENTIFIER: com.kipbase.KipDeck
+        PRODUCT_NAME: KipDeck
+        KIPBASE_MICROSOFT_CLIENT_ID: 1f907974-e22b-4810-a9de-d9647380c97e
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: NO
+    dependencies:
+      - package: XboxKit
+        product: XboxKit
+      - package: StreamKit
+        product: StreamKit

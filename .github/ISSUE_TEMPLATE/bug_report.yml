@@ -1,0 +1,55 @@
+name: Bug report
+description: 报告一个问题或异常行为
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先搜索是否已有类似 Issue。请勿附带任何 Microsoft 账号 token、Cookie 或 Keychain 信息。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望的结果是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开设置 → 串流
+        2. 开启……
+        3. 看到……
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS 版本
+      placeholder: "例如 macOS 26.0"
+    validations:
+      required: true
+  - type: input
+    id: mac-model
+    attributes:
+      label: Mac 型号
+      placeholder: "例如 MacBook Pro M4"
+    validations:
+      required: true
+  - type: input
+    id: console-model
+    attributes:
+      label: XBOX 型号
+      placeholder: "例如 XBOX Series X"
+  - type: input
+    id: app-version
+    attributes:
+      label: KipDeck 版本
+      placeholder: "例如 0.1.0"
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图或日志
+      description: 可附上截图或控制台日志，请先打码主机 ID、账号等隐私信息
+      render: text

@@ -1,0 +1,71 @@
+# KipDeck — AI 协作规范
+
+本文件约束在本仓库内工作的 AI Agent（包括豆包工作、Codex、Claude Code、Cursor 等）。
+
+## 项目概况
+
+- macOS 26+ / arm64 / Swift 6 的 SwiftUI 非官方 XBOX（xHome）串流客户端。
+- 工程由 XcodeGen 生成：`project.yml` → `KipDeck.xcodeproj`，Bundle ID `com.kipbase.KipDeck`，显示名 `KipDeck`，版本 `0.1.0`。
+- 依赖在 `Vendor/StarfoldPackages/`（`XboxKit` 负责认证、主机列表、GSSV 会话；`StreamKit` 负责 WebRTC、解码、输入），来源为 Starfold（MIT）。
+- 当前仅支持 XBOX xHome 串流；PlayStation 串流尚未实现，设置里的 PlayStation 页签为占位。
+- 新增功能时的参考优先级：**优先看 `Vendor/StarfoldPackages`（XboxKit / StreamKit）已经实现或预留的能力**；Starfold 没有覆盖的部分再参考社区项目（如 Geocld/XStreaming），协议层细节以微软官方公告/文档为准。
+
+## 常用命令
+
+```bash
+# Release 构建 + 签名（输出 dist/KipDeck.app，不再打 zip）
+./scripts/build.sh
+
+# Debug 构建
+xcodebuild -project KipDeck.xcodeproj -scheme KipDeck -configuration Debug \
+  -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath build/SourcePackages build
+
+# 预览模式（假数据，不读 Keychain，不联网）
+open --env KIPDECK_MOCK_UI=1 --env KIPDECK_MOCK_PAGE=settings-general \
+  build/DerivedData/Build/Products/Debug/KipDeck.app
+
+# 可选页面：settings-general / settings-streaming / settings-controller / settings-about
+# 不传 KIPDECK_MOCK_PAGE 则进入主机列表（5 台模拟主机）
+```
+
+改完 UI 后：构建 Debug，用预览模式把 app 拉起来让用户自己看，**不需要截图发给用户**。用户实际验收直接用 `dist/KipDeck.app`（**不要再压缩成 zip 交付**），需要时重新执行 `./scripts/build.sh`。
+
+## UI 规范（重要）
+
+- **保持原生 SwiftUI 风格**：优先使用原生控件（`Picker(.segmented)`、`Picker(.menu)`、`Toggle(.switch)`、`ProgressView`、`AsyncImage` 等）及其默认交互与外观；不要为了"好看"用一堆自定义 Button/ZStack 仿造原生控件。
+- **设置选项的控件样式**：2–4 个选项用分段（tab）样式（原生 `Picker(.segmented)`，含 4 个选项时同样用分段）；4 个以上选项用下拉菜单样式（原生 `Picker(.menu)`）。
+- **不要给原生控件硬套固定宽度**：原生 `Picker` 用 `.fixedSize()` / 固有尺寸，让 HStack 的尾部对齐自然生效，这样下拉框、分段控件、开关的右边缘能对齐在同一条线。只有确实需要时才固定宽度。
+- **颜色只能使用 `Theme.swift` 里的自适应语义色**（`appBackground`、`appSidebar`、`appCard`、`appStroke`、`appFill*`、`appText*`、`appTab*`、`appAccentText`、`appErrorText` 等），禁止在视图里新写死 `.white.opacity(...)` / `Color(white:)` / `.black` 等深浅模式单一颜色（串流画面上的悬浮控制条除外，它刻意保持深色）。
+- **任何界面改动都要同时适配明亮 / 暗黑 / 跟随系统**。主题切换统一由 `RootView.applyAppearance()` 设置 `NSApp.appearance` 与窗口 `appearance` 驱动（`.system` 时为 `nil`），默认跟随系统。不要回退到 `.preferredColorScheme`：它在切回「跟随系统」时不会立即刷新，要等窗口重新激活。
+- 卡片：使用 `.cardBackground(cornerRadius:)`（设置卡片 14，主机卡片 16）；设置页左右留白 36、标题 28pt bold；设置项标签用 `appTextPrimary`，说明文字用 `appTextSecondary` / `appTextTertiary`。
+- 界面文案中的品牌名一律写全大写 **XBOX**（如「连接你的 XBOX」「XBOX 手柄」）；代码标识符（`XboxKit`、`XboxAccount`、`XboxGlyph`、`XboxSeriesX` 等）保持原样，不要改。
+- 设置页「串流」里的平台选项卡是浏览器式标签：等宽占满整行、顶部圆角、底部有基线。「默认串流画质」只属于串流页 XBOX 标签，不在「通用」里；XBOX 和 PlayStation 的画质设置按平台分别存储（`xboxDefaultQuality` / `playStationDefaultQuality`），PlayStation 页签目前留空。
+- 设置项应真实生效，不要放纯展示、无实际功能的开关或控件。
+- 某个设置项的解释 / 补充说明小字，必须放在对应设置项所在的 `SettingsCard` 卡片内部（该项下方、卡片内边距之内），不要单独放在卡片外面。
+- 「退出时断开串流」目前只做了 XBOX 的实现（`AppDelegate.applicationShouldTerminate` → `StreamSession.stop()` → `StreamKit` 的 `StreamController.stop()` → `gssvSession.stop()`）；用户明确要求暂不改它。
+
+## 窗口与布局（踩过的坑）
+
+- **绝对不要设置 `window.contentAspectRatio` 或 `window.aspectRatio`**（哪怕是 `.zero`）：在 macOS 26 上会导致窗口无法拖动缩放。主窗口最小 1000×660，串流窗口最小 960×540，可自由缩放。
+- 主窗口侧栏固定宽 226；设置条目宽度随窗口伸缩，不要再加 `maxWidth: 760` 之类的限制。
+- 主机列表为 `LazyVGrid` 自适应列（最小 272、最大 320、间距 16），卡片内图片高 172。
+
+## 资源与图片
+
+- App 图标：`Resources/Assets.xcassets/AppIcon.appiconset`；关于页/启动页小图标用 `AppIconMark`。
+- 侧栏「主机」图标是自绘显示器 `MonitorGlyph`（template 图）；登录页是 `XboxGlyph`。
+- 主机外观图：`ConsoleXSX`、`ConsoleXSS`、`ConsoleOneX`、`ConsoleOneS`、`ConsoleOne` 均为透明 PNG，`ConsoleDeviceArt` 按 `consoleType` 选图。新增主机型号时同步补 imageset 和映射。
+- 替换图片前检查尺寸、透明通道（alpha）与清晰度，避免把棋盘格假透明图直接放进去。
+
+## 账号、签名与安全
+
+- 登录使用 Microsoft 设备码流程，凭据存 Keychain（service 为 `com.kipbase.KipDeck.accounts`）。Keychain 条目可能因签名变化弹密码框，而用户不知道钥匙串密码：调试尽量用 `KIPDECK_MOCK_UI=1` 假数据；不要主动读取或删除用户的 Keychain 条目。
+- Debug 是 ad-hoc 签名，Release 用开发证书签名，两者 Keychain ACL 不互通。
+- 头像通过 `XboxLiveClient.profile()` 读取 `GameDisplayPicRaw`，并按 XUID 缓存在 UserDefaults（`profile.avatarURLs`）。
+
+## 协作偏好
+
+- 修改后简述改了什么即可；默认不贴代码 diff，除非用户要求。
+- 做完直接给出可用的结果（重新打包 / 拉起来预览），不要每步都停下来等确认。
+- 涉及删除、清理系统或用户文件的操作，先列出清单让用户确认。
