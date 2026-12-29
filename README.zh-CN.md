@@ -126,4 +126,5 @@ KipDeck/
 - WebRTC 来自 [LiveKit WebRTC](https://github.com/livekit/webrtc-xcframework)
 - 完整第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-本项目以 [MIT License](LICENSE) 开源。
+本项目以 [GNU Affero General Public License v3.0](LICENSE) 开源。
+较早发布的版本曾使用 MIT License；自此之后的版本均按 AGPL-3.0 授权。修改并分发本项目时，需要以相同许可证提供对应源码。

@@ -5,10 +5,11 @@ import VideoToolbox
 import XboxKit
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+    case automatic = "automatic"
     case simplifiedChinese = "zh-Hans"
+    case english = "en"
 
     var id: String { rawValue }
-    var title: String { "简体中文" }
 }
 
 enum AppTheme: String, CaseIterable, Identifiable, Sendable {
@@ -17,14 +18,6 @@ enum AppTheme: String, CaseIterable, Identifiable, Sendable {
     case system
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .system: "跟随系统"
-        case .light: "明亮"
-        case .dark: "暗黑"
-        }
-    }
 }
 
 enum StreamingPlatform: String, CaseIterable, Identifiable, Sendable {
@@ -33,6 +26,16 @@ enum StreamingPlatform: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
     var title: String { rawValue }
+}
+
+extension Console {
+    var streamingPlatform: StreamingPlatform {
+        let type = consoleType.lowercased()
+        if type.contains("playstation") || type.hasPrefix("ps") {
+            return .playstation
+        }
+        return .xbox
+    }
 }
 
 /// The resolutions exposed in the settings UI.
@@ -44,9 +47,8 @@ enum ConsoleQualityOption: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
-        self == .automatic ? "自动" : rawValue
-    }
+    /// PlayStation Remote Play tops out at 1080p, so 1440p is only offered for XBOX.
+    static let playStationOptions: [ConsoleQualityOption] = [.p720, .p1080, .automatic]
 
     /// Quality requested from the streaming service. Automatic asks for 1080p
     /// and leaves the final resolution up to the console.
@@ -72,14 +74,6 @@ enum XboxCodecPreference: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .h264: "H264"
-        case .h265: "H265"
-        case .automatic: "自动"
-        }
-    }
-
     /// Automatic uses H265 only when this Mac can decode HEVC in hardware.
     var streamPreference: StreamCodecPreference {
         switch self {
@@ -103,10 +97,6 @@ enum ConsoleBitrateOption: Int, CaseIterable, Identifiable, Sendable {
 
     var id: Int { rawValue }
 
-    var title: String {
-        self == .automatic ? "自动" : "\(rawValue) Mbps"
-    }
-
     /// `nil` lets the host decide the bitrate.
     var maxBitrateKbps: Int? {
         self == .automatic ? nil : rawValue * 1000
@@ -121,15 +111,6 @@ enum SharpeningLevel: Double, CaseIterable, Identifiable, Sendable {
     case high = 1
 
     var id: Double { rawValue }
-
-    var title: String {
-        switch self {
-        case .off: "关闭"
-        case .low: "低"
-        case .medium: "中"
-        case .high: "高"
-        }
-    }
 
     init(strength: Double) {
         let nearest = Self.allCases.min {
@@ -237,7 +218,7 @@ final class SettingsStore {
 
     // MARK: - Defaults and change tracking
 
-    static let defaultLanguage: AppLanguage = .simplifiedChinese
+    static let defaultLanguage: AppLanguage = .automatic
     static let defaultTheme: AppTheme = .system
     static let defaultHideCursor = false
     static let defaultDisconnectOnQuit = true
@@ -323,7 +304,7 @@ final class SettingsStore {
         static let rumbleEnabled = "settings.rumbleEnabled"
         static let keyboardMappingEnabled = "settings.keyboardMappingEnabled"
         static let keyboardKeyBindings = "settings.keyboardKeyBindings"
-        static let language = "settings.language"
+        static let language = "settings.language.v2"
         static let theme = "settings.theme"
         static let clientAppInstallID = "settings.clientAppInstallID"
     }
@@ -352,9 +333,10 @@ final class SettingsStore {
         xboxDefaultQuality =
             ConsoleQualityOption(rawValue: defaults.string(forKey: Keys.xboxDefaultQuality) ?? "")
             ?? .automatic
-        playStationDefaultQuality =
+        let storedPlayStationQuality =
             ConsoleQualityOption(rawValue: defaults.string(forKey: Keys.playStationDefaultQuality) ?? "")
-            ?? .automatic
+        playStationDefaultQuality =
+            (storedPlayStationQuality == .p1440 ? nil : storedPlayStationQuality) ?? .automatic
         xboxMaxBitrate =
             ConsoleBitrateOption(rawValue: defaults.integer(forKey: Keys.xboxMaxBitrate))
             ?? .automatic
@@ -380,7 +362,7 @@ final class SettingsStore {
         }
         language =
             AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "")
-            ?? .simplifiedChinese
+            ?? .automatic
         theme =
             AppTheme(rawValue: defaults.string(forKey: Keys.theme) ?? "")
             ?? .system

@@ -10,6 +10,7 @@ final class StreamSession {
     let renderer: StreamRenderer
 
     private(set) var phase: StreamPhase = .provisioning
+    private(set) var startupStage: StreamStartupStage = .preparingConnection
     private(set) var statistics = StreamStatistics()
     private(set) var hasFirstFrame = false
     private(set) var isEnded = false
@@ -92,6 +93,8 @@ final class StreamSession {
                 teardownInput()
                 onEnd(reason)
             }
+        case .startupStage(let stage):
+            startupStage = stage
         case .statistics(let statistics):
             var snapshot = statistics
             snapshot.displayMs = renderer.displayLatencyMs
@@ -148,13 +151,13 @@ final class StreamSession {
     }
 
     /// Duration formatting helper for the waiting screen.
-    var phaseDescription: String {
+    func phaseDescription(_ l10n: AppLocalization) -> String {
         switch phase {
-        case .provisioning: "正在准备会话…"
-        case .queued: "正在排队…"
-        case .connecting: "正在连接主机…"
-        case .streaming: "已连接"
-        case .ended: "已断开"
+        case .provisioning: l10n.t("正在准备会话…")
+        case .queued: l10n.t("正在排队…")
+        case .connecting: l10n.t("正在连接主机…")
+        case .streaming: l10n.t("已连接")
+        case .ended: l10n.t("已断开")
         }
     }
 }

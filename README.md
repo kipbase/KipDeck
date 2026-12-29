@@ -153,4 +153,7 @@ and [AGENTS.md](AGENTS.md) before contributing.
 - WebRTC is provided by [LiveKit WebRTC](https://github.com/livekit/webrtc-xcframework).
 - See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full third-party notices.
 
-KipDeck is released under the [MIT License](LICENSE).
+KipDeck is released under the [GNU Affero General Public License v3.0](LICENSE).
+Earlier releases were published under the MIT License; versions from this point on
+are licensed under AGPL-3.0. If you modify and distribute KipDeck, you must make
+the corresponding source code available under the same license.

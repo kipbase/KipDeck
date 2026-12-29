@@ -1,3 +1,4 @@
+import StreamKit
 import SwiftUI
 
 struct RootView: View {
@@ -8,9 +9,12 @@ struct RootView: View {
 
     @Environment(AppModel.self) private var model
     @State private var aspectDelegate = AspectRatioWindowDelegate()
+    @State private var windowState = WindowConfigurationState()
 
     var body: some View {
         content
+            .environment(\.localization, localization)
+            .environment(\.locale, localization.locale)
             .frame(
                 minWidth: minWindowSize.width,
                 maxWidth: .infinity,
@@ -29,6 +33,10 @@ struct RootView: View {
             .onChange(of: model.settings.theme) { _, _ in
                 applyAppearance()
             }
+    }
+
+    private var localization: AppLocalization {
+        AppLocalization(language: model.settings.language.resolved)
     }
 
     private var nsAppearance: NSAppearance? {
@@ -51,30 +59,67 @@ struct RootView: View {
     }
 
     private var minWindowSize: CGSize {
-        model.streamSession == nil
+        (model.streamSession == nil && model.psStreamPlayback == nil)
             ? CGSize(width: Self.mainWindowWidthForTwoCards, height: 660)
             : CGSize(width: 960, height: 540)
     }
 
     @ViewBuilder
     private var content: some View {
+        #if DEBUG
+        if let stage = debugConnectingStage {
+            ZStack {
+                Color.black
+                StreamConnectingOverlay(
+                    consoleName: "XBOX Series X",
+                    phase: .connecting,
+                    startupStage: stage,
+                    onCancel: {}
+                )
+            }
+        } else {
+            routeContent
+        }
+        #else
+        routeContent
+        #endif
+    }
+
+    @ViewBuilder
+    private var routeContent: some View {
         switch model.route {
         case .loading:
             LaunchView()
         case .signedOut:
             LoginView()
+        case .playStationPairing:
+            PSPairingView()
         case .signedIn:
             if let session = model.streamSession {
                 StreamView(session: session)
+            } else if let playback = model.psStreamPlayback {
+                PSStreamView(playback: playback)
             } else {
                 MainView()
             }
         }
     }
 
+    #if DEBUG
+    private var debugConnectingStage: StreamStartupStage? {
+        guard let raw = ProcessInfo.processInfo.environment["KIPDECK_MOCK_CONNECTING_STAGE"] else {
+            return nil
+        }
+        return StreamStartupStage(rawValue: raw)
+    }
+    #endif
+
     private var windowKey: String {
         if let session = model.streamSession {
             return "stream-\(session.console.id)"
+        }
+        if let playback = model.psStreamPlayback {
+            return "ps-stream-\(playback.console.id)"
         }
         return "main"
     }
@@ -95,12 +140,19 @@ struct RootView: View {
             // includes the titlebar. Add the titlebar chrome back to keep the
             // visible video area at exactly 16:9.
             let chromeHeight = max(0, window.frame.height - window.contentLayoutRect.height)
-            window.setContentSize(NSSize(width: 1152, height: 648 + chromeHeight))
+            setContentSizePreservingTopLeft(window, NSSize(width: 1152, height: 648 + chromeHeight))
+        } else if let playback = model.psStreamPlayback {
+            window.title = playback.console.name
+            window.contentMinSize = NSSize(width: 960, height: 540)
+            installAspectDelegate(on: window)
+            aspectDelegate.aspectRatio = 16.0 / 9.0
+            let chromeHeight = max(0, window.frame.height - window.contentLayoutRect.height)
+            setContentSizePreservingTopLeft(window, NSSize(width: 1152, height: 648 + chromeHeight))
         } else {
             window.title = AppConfig.displayName
             aspectDelegate.aspectRatio = nil
             window.contentMinSize = NSSize(width: Self.mainWindowWidthForTwoCards, height: 660)
-            window.setContentSize(NSSize(width: Self.mainWindowWidthForTwoCards, height: 720))
+            setContentSizePreservingTopLeft(window, NSSize(width: Self.mainWindowWidthForTwoCards, height: 720))
         }
 
         #if DEBUG
@@ -109,7 +161,17 @@ struct RootView: View {
             return
         }
         #endif
-        window.center()
+        if !windowState.hasCentered {
+            windowState.hasCentered = true
+            window.center()
+        }
+    }
+
+    private func setContentSizePreservingTopLeft(_ window: NSWindow, _ size: NSSize) {
+        let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+        window.setContentSize(size)
+        let newFrame = window.frame
+        window.setFrameOrigin(NSPoint(x: topLeft.x, y: topLeft.y - newFrame.height))
     }
 
     private func installAspectDelegate(on window: NSWindow) {
@@ -134,6 +196,11 @@ struct RootView: View {
         )
         window.setFrameOrigin(origin)
     }
+}
+
+@MainActor
+final class WindowConfigurationState {
+    var hasCentered = false
 }
 
 struct LaunchView: View {

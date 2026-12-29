@@ -13,6 +13,22 @@ extension Color {
     /// App accent green used for primary actions.
     static let appGreen = Color(red: 0.10, green: 0.78, blue: 0.32)
     static let appGreenDeep = Color(red: 0.06, green: 0.62, blue: 0.25)
+    /// Lighter green used for the primary action button when the window is unfocused.
+    static let appGreenInactive = Color.adaptive(
+        light: NSColor(red: 0.24, green: 0.68, blue: 0.41, alpha: 1),
+        dark: NSColor(red: 0.27, green: 0.70, blue: 0.43, alpha: 1)
+    )
+
+    /// Startup progress dots shown on the dark in-stream connection overlay.
+    static let appProgressDone = Color(red: 0.22, green: 0.90, blue: 0.45)
+    static let appProgressActive = Color(red: 1.0, green: 0.78, blue: 0.24)
+    static let appProgressPending = Color.white.opacity(0.28)
+
+    /// Streaming platform brand colors used by the settings platform tabs.
+    static let appXboxGreen = Color(red: 0.043, green: 0.416, blue: 0.043)
+    static let appXboxGreenBright = Color(red: 0.102, green: 0.608, blue: 0.102)
+    static let appPlayStationBlue = Color(red: 0.0, green: 0.345, blue: 0.659)
+    static let appPlayStationBlueBright = Color(red: 0.047, green: 0.486, blue: 0.859)
 
     /// Window / content background.
     static let appBackground = Color.adaptive(
@@ -176,6 +192,22 @@ extension Color {
     )
 }
 
+extension StreamingPlatform {
+    var gradientColors: [Color] {
+        switch self {
+        case .xbox: [Color.appXboxGreenBright, Color.appXboxGreen]
+        case .playstation: [Color.appPlayStationBlueBright, Color.appPlayStationBlue]
+        }
+    }
+
+    var accentColor: Color {
+        switch self {
+        case .xbox: Color.appXboxGreen
+        case .playstation: Color.appPlayStationBlue
+        }
+    }
+}
+
 /// App background with faint brand-colored glows so glass surfaces have something to refract.
 struct AppAmbientBackground: View {
     var body: some View {
@@ -191,6 +223,54 @@ struct AppAmbientBackground: View {
             }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Prominent green capsule button that keeps a lighter green tint instead of
+/// turning gray when its window loses focus.
+struct ProminentGreenButtonStyle: ButtonStyle {
+    @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isFocused = controlActiveState != .inactive
+        let baseColor = isFocused ? Color.appGreenDeep : Color.appGreenInactive
+        let isPressed = configuration.isPressed && isEnabled
+
+        configuration.label
+            .background {
+                Capsule(style: .continuous)
+                    .fill(baseColor)
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        .white.opacity(isFocused ? 0.20 : 0.14),
+                                        .white.opacity(0.015)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                .white.opacity(isFocused ? 0.28 : 0.20),
+                                lineWidth: 0.8
+                            )
+                    }
+                    .shadow(
+                        color: baseColor.opacity(isFocused ? 0.30 : 0.16),
+                        radius: isFocused ? 10 : 5,
+                        y: 3
+                    )
+            }
+            .scaleEffect(isPressed ? 0.985 : 1)
+            .opacity(isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.16), value: isFocused)
+            .animation(.easeOut(duration: 0.10), value: isPressed)
     }
 }
 

@@ -12,6 +12,8 @@ packages:
     path: Vendor/StarfoldPackages/XboxKit
   StreamKit:
     path: Vendor/StarfoldPackages/StreamKit
+  PSKit:
+    path: Packages/PSKit
 
 settings:
   base:
@@ -21,8 +23,8 @@ settings:
     ONLY_ACTIVE_ARCH: YES
     ENABLE_HARDENED_RUNTIME: NO
     CODE_SIGN_STYLE: Manual
-    CODE_SIGN_IDENTITY: "-"
-    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_IDENTITY: "Apple Development"
+    DEVELOPMENT_TEAM: "X8G48KZ7CG"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
@@ -48,7 +50,7 @@ targets:
         GCSupportsControllerUserInteraction: true
         GCSupportsGameMode: true
         ITSAppUsesNonExemptEncryption: false
-        NSLocalNetworkUsageDescription: KipDeck 需要访问本地网络，以便连接同一网络下的 XBOX 主机进行串流。
+        NSLocalNetworkUsageDescription: KipDeck 需要访问本地网络，以便发现并连接同一网络下的 XBOX 与 PlayStation 主机进行串流。
         KipbaseMicrosoftClientID: $(KIPBASE_MICROSOFT_CLIENT_ID)
     settings:
       base:
@@ -63,3 +65,5 @@ targets:
         product: XboxKit
       - package: StreamKit
         product: StreamKit
+      - package: PSKit
+        product: PSKit

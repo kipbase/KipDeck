@@ -1,7 +1,8 @@
 # Third-Party Notices
 
-KipDeck builds against the following third-party software. Their licenses apply
-to the corresponding files and dependencies.
+KipDeck itself is licensed under the GNU Affero General Public License v3.0
+(see `LICENSE`). It builds against the following third-party software; their
+licenses continue to apply to the corresponding files and dependencies.
 
 ## Starfold (XboxKit / StreamKit)
 

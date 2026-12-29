@@ -32,32 +32,32 @@ enum GamepadMappingAction: String, Codable, CaseIterable, Identifiable, Sendable
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(_ l10n: AppLocalization) -> String {
         switch self {
-        case .leftStickUp: "左摇杆 ↑"
-        case .leftStickDown: "左摇杆 ↓"
-        case .leftStickLeft: "左摇杆 ←"
-        case .leftStickRight: "左摇杆 →"
-        case .rightStickUp: "右摇杆 ↑"
-        case .rightStickDown: "右摇杆 ↓"
-        case .rightStickLeft: "右摇杆 ←"
-        case .rightStickRight: "右摇杆 →"
-        case .dpadUp: "方向键 ↑"
-        case .dpadDown: "方向键 ↓"
-        case .dpadLeft: "方向键 ←"
-        case .dpadRight: "方向键 →"
-        case .a: "A 键"
-        case .b: "B 键"
-        case .x: "X 键"
-        case .y: "Y 键"
-        case .leftShoulder: "左肩键 (LB)"
-        case .rightShoulder: "右肩键 (RB)"
-        case .leftTrigger: "左扳机 (LT)"
-        case .rightTrigger: "右扳机 (RT)"
-        case .menu: "菜单键 (Menu)"
-        case .view: "视图键 (View)"
-        case .leftThumb: "左摇杆按下 (LS)"
-        case .rightThumb: "右摇杆按下 (RS)"
+        case .leftStickUp: l10n.t("左摇杆 ↑")
+        case .leftStickDown: l10n.t("左摇杆 ↓")
+        case .leftStickLeft: l10n.t("左摇杆 ←")
+        case .leftStickRight: l10n.t("左摇杆 →")
+        case .rightStickUp: l10n.t("右摇杆 ↑")
+        case .rightStickDown: l10n.t("右摇杆 ↓")
+        case .rightStickLeft: l10n.t("右摇杆 ←")
+        case .rightStickRight: l10n.t("右摇杆 →")
+        case .dpadUp: l10n.t("方向键 ↑")
+        case .dpadDown: l10n.t("方向键 ↓")
+        case .dpadLeft: l10n.t("方向键 ←")
+        case .dpadRight: l10n.t("方向键 →")
+        case .a: l10n.t("A 键")
+        case .b: l10n.t("B 键")
+        case .x: l10n.t("X 键")
+        case .y: l10n.t("Y 键")
+        case .leftShoulder: l10n.t("左肩键 (LB)")
+        case .rightShoulder: l10n.t("右肩键 (RB)")
+        case .leftTrigger: l10n.t("左扳机 (LT)")
+        case .rightTrigger: l10n.t("右扳机 (RT)")
+        case .menu: l10n.t("菜单键 (Menu)")
+        case .view: l10n.t("视图键 (View)")
+        case .leftThumb: l10n.t("左摇杆按下 (LS)")
+        case .rightThumb: l10n.t("右摇杆按下 (RS)")
         }
     }
 
@@ -96,7 +96,9 @@ struct KeyboardKeyBinding: Codable, Equatable, Sendable {
     var keyCode: UInt16
     var action: GamepadMappingAction
 
-    var keyName: String { KeyboardKeyNames.name(for: keyCode) }
+    func keyName(_ l10n: AppLocalization) -> String {
+        KeyboardKeyNames.name(for: keyCode, localization: l10n)
+    }
 }
 
 extension Array where Element == KeyboardKeyBinding {
@@ -154,14 +156,14 @@ enum KeyboardKeyNames {
         126: "↑",
     ]
 
-    static func name(for keyCode: UInt16) -> String {
+    static func name(for keyCode: UInt16, localization: AppLocalization) -> String {
         if let special = specialKeyNames[keyCode] {
-            return special
+            return localization.t(special)
         }
         if let translated = layoutName(for: keyCode) {
             return translated
         }
-        return "键码 \(keyCode)"
+        return localization.f("键码 %@", String(keyCode))
     }
 
     private static func layoutName(for keyCode: UInt16) -> String? {

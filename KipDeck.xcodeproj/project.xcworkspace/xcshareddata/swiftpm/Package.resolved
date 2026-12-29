@@ -1,6 +1,15 @@
 {
-  "originHash" : "183e726681d404fe640432e9536d48a6abd16cbfc94c98e4d315aebeb9256800",
+  "originHash" : "de9cc3d52da7bbfe214ac3cb0ac4e65c1a6b8708af5e021e6d6d2b7378c7a551",
   "pins" : [
+    {
+      "identity" : "swift-secp256k1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/21-DOT-DEV/swift-secp256k1.git",
+      "state" : {
+        "revision" : "39dd39248e769ea88253a0ce300399b402a64529",
+        "version" : "0.9.2"
+      }
+    },
     {
       "identity" : "webrtc-xcframework",
       "kind" : "remoteSourceControl",

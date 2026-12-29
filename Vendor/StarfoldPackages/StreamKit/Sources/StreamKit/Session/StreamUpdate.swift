@@ -7,6 +7,7 @@
 
 public enum StreamUpdate: Sendable, Equatable {
     case phase(StreamPhase)
+    case startupStage(StreamStartupStage)
     case statistics(StreamStatistics)
     case dialog(SystemDialogRequest)
     case dialogDismissed(id: String)

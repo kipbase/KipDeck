@@ -1,0 +1,586 @@
+import CoreVideo
+import Darwin
+import Foundation
+
+/// Connection parameters for a PlayStation Remote Play stream.
+public struct PSStreamConnectInfo: Hashable, Sendable {
+    public let console: PSConsole
+    public let registeredHost: PSRegisteredHost
+    public let host: String
+    public let port: UInt16
+    public let resolution: PSStreamResolution
+
+    public init(
+        console: PSConsole,
+        port: UInt16 = 9295,
+        resolution: PSStreamResolution = .r1080p
+    ) throws {
+        guard let host = console.hostAddress?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !host.isEmpty else {
+            throw PSStreamError.connectionFailed("The console address is missing.")
+        }
+        guard let registered = console.registeredHost else {
+            throw PSStreamError.notRegistered
+        }
+        self.console = console
+        self.registeredHost = registered
+        self.host = host
+        self.port = port
+        self.resolution = resolution
+    }
+}
+
+/// Minimal PS5 Remote Play session initiation (`/sie/ps5/rp/sess/init`).
+///
+/// This is the first real network exchange of a PlayStation stream: the console
+/// answers with an `RP-Nonce` which seeds the authenticated control channel.
+enum PSSessionInitiation {
+    struct Response: Sendable {
+        let statusCode: Int
+        let nonce: Data
+        let serverType: UInt32?
+        let headers: [String: String]
+    }
+
+    static let pathPS5 = "/sie/ps5/rp/sess/init"
+    static let rpVersionPS5 = "1.0"
+
+    static func requestHeader(hostHeader: String, registrationKey: Data, rpVersion: String = rpVersionPS5) -> Data {
+        let trimmedKey = trimmedRegistrationKey(registrationKey)
+        let keyHex = trimmedKey.map { String(format: "%02x", $0) }.joined()
+        let header = "GET \(pathPS5) HTTP/1.1\r\n"
+            + "Host: \(hostHeader)\r\n"
+            + "User-Agent: remoteplay Windows\r\n"
+            + "Connection: close\r\n"
+            + "Content-Length: 0\r\n"
+            + "RP-Registkey: \(keyHex)\r\n"
+            + "Rp-Version: \(rpVersion)\r\n"
+            + "\r\n"
+        return Data(header.utf8)
+    }
+
+    static func trimmedRegistrationKey(_ key: Data) -> Data {
+        if let zero = key.firstIndex(of: 0) {
+            return key[..<zero]
+        }
+        return key
+    }
+
+    static func request(
+        host: String,
+        port: UInt16,
+        registrationKey: Data,
+        timeoutMilliseconds: Int
+    ) throws -> Response {
+        let addresses = try PSSocket.resolve(host: host, port: port, sockType: SOCK_STREAM)
+        guard !addresses.isEmpty else {
+            throw PSStreamError.connectionFailed("The console address could not be resolved.")
+        }
+
+        var lastError: Error = PSStreamError.connectionFailed("No usable address.")
+        for address in addresses {
+            var fd: Int32 = -1
+            do {
+                fd = try PSSocket.connectTCP(address: address, timeoutMilliseconds: timeoutMilliseconds)
+                let request = requestHeader(hostHeader: "\(host):\(port)", registrationKey: registrationKey)
+                try PSSocket.sendAll(fd, data: request, timeoutMilliseconds: timeoutMilliseconds)
+
+                let delimiter = Data("\r\n\r\n".utf8)
+                let (headerData, _) = try PSSocket.receive(
+                    until: delimiter,
+                    fd: fd,
+                    maxBytes: 16 * 1024,
+                    timeoutMilliseconds: timeoutMilliseconds
+                )
+                guard let parsed = PSRegistrationProtocol.parseHTTPResponseHead(headerData) else {
+                    throw PSStreamError.protocolViolation("The console returned an invalid session response header.")
+                }
+                let nonce = try parseNonce(headers: parsed.headers, statusCode: parsed.statusCode)
+                PSDebugLog.log("session init response status=\(parsed.statusCode) headers=\(parsed.headers) request=\(String(data: request, encoding: .utf8) ?? "")")
+                let serverType = parseServerType(headers: parsed.headers)
+                Darwin.close(fd)
+                return Response(
+                    statusCode: parsed.statusCode,
+                    nonce: nonce,
+                    serverType: serverType,
+                    headers: parsed.headers
+                )
+            } catch {
+                if fd >= 0 {
+                    Darwin.close(fd)
+                }
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private static func parseNonce(headers: [String: String], statusCode: Int) throws -> Data {
+        guard statusCode == 200 else {
+            let reason = headers["rp-application-reason"].map(describeReason) ?? "unknown reason"
+            throw PSStreamError.connectionFailed("The console rejected the session request (HTTP \(statusCode), \(reason)).")
+        }
+        guard let nonceValue = headers["rp-nonce"], let decoded = Data(base64Encoded: nonceValue) else {
+            throw PSStreamError.protocolViolation("The session response is missing a valid RP-Nonce.")
+        }
+        guard decoded.count == 16 else {
+            throw PSStreamError.protocolViolation("The session nonce has an unexpected length (\(decoded.count) bytes).")
+        }
+        return decoded
+    }
+
+    private static func parseServerType(headers: [String: String]) -> UInt32? {
+        guard let value = headers["rp-server-type"] else { return nil }
+        if value.hasPrefix("0x") || value.hasPrefix("0X") {
+            return UInt32(value.dropFirst(2), radix: 16)
+        }
+        return UInt32(value, radix: 16) ?? UInt32(value)
+    }
+
+    static func describeReason(_ rawValue: String) -> String {
+        let trimmed = rawValue.trimmingCharacters(in: .whitespaces)
+        let parsed: UInt32?
+        if trimmed.hasPrefix("0x") || trimmed.hasPrefix("0X") {
+            parsed = UInt32(trimmed.dropFirst(2), radix: 16)
+        } else if let decimal = UInt32(trimmed) {
+            parsed = decimal
+        } else {
+            parsed = UInt32(trimmed, radix: 16)
+        }
+        switch parsed {
+        case 0x80108B09: return "registration failed"
+        case 0x80108B02: return "invalid PSN account ID"
+        case 0x80108B10: return "Remote Play is already in use"
+        case 0x80108B15: return "Remote Play on the console crashed"
+        case 0x80108B11: return "RP-Version mismatch"
+        case 0x80108BFF: return "unknown application error"
+        default: return "error \(rawValue)"
+        }
+    }
+}
+
+/// PlayStation Remote Play session.
+///
+/// The transport is built in stages; session initiation is live, while the
+/// authenticated control channel and Takion video transport are still being
+/// integrated.
+public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink, @unchecked Sendable {
+    public let sessionID = UUID()
+    public let connectInfo: PSStreamConnectInfo
+
+    private let lock = NSLock()
+    private var _phase: PSStreamPhase = .idle
+    private var _setupStage: PSStreamSetupStage = .preparingSession
+    private var _statistics = PSStreamStatistics()
+    private var videoSink: (any PSVideoFrameSink)?
+    private var audioSink: (any PSAudioFrameSink)?
+    private var sessionNonce: Data?
+    private var handshakeKey: Data?
+    private var controlChannel: PSControlChannel?
+    private var takionTransport: PSTakionTransport?
+    private var receiverTask: Task<Void, Never>?
+    private var feedbackTask: Task<Void, Never>?
+    private var controlTask: Task<Void, Never>?
+    private var controllerSender: PSControllerSender?
+    private var pendingControllerState = PSControllerState.neutral
+    private var videoReceiver: PSVideoReceiver?
+    private var lastFrameTime: TimeInterval?
+    private var frameWindowCount = 0
+    private var frameWindowStart = Date().timeIntervalSinceReferenceDate
+    private var byteWindowCount = 0
+    private var byteWindowStart = Date().timeIntervalSinceReferenceDate
+
+    public var phase: PSStreamPhase {
+        lock.withLock { _phase }
+    }
+
+    public var setupStage: PSStreamSetupStage {
+        lock.withLock { _setupStage }
+    }
+
+    public var statistics: PSStreamStatistics {
+        lock.withLock { _statistics }
+    }
+
+    public var mostRecentFrameTime: TimeInterval? {
+        lock.withLock { lastFrameTime }
+    }
+
+    public init(connectInfo: PSStreamConnectInfo) {
+        self.connectInfo = connectInfo
+    }
+
+    public convenience init(
+        console: PSConsole,
+        port: UInt16 = 9295,
+        resolution: PSStreamResolution = .r1080p
+    ) throws {
+        self.init(connectInfo: try PSStreamConnectInfo(console: console, port: port, resolution: resolution))
+    }
+
+    public func start() async throws {
+        guard lock.withLock({ _phase.isTerminal || _phase == .idle }) else {
+            return
+        }
+        setPhase(.connecting)
+        setSetupStage(.preparingSession)
+
+        do {
+            try Task.checkCancellation()
+            let timeoutMilliseconds = 5_000
+            let response = try await withStage("会话初始化") {
+                try await Task.detached(priority: .userInitiated) { [connectInfo] in
+                    try PSSessionInitiation.request(
+                        host: connectInfo.host,
+                        port: connectInfo.port,
+                        registrationKey: connectInfo.registeredHost.registrationKey,
+                        timeoutMilliseconds: timeoutMilliseconds
+                    )
+                }.value
+            }
+
+            try Task.checkCancellation()
+            sessionNonce = response.nonce
+            setPhase(.handshaking)
+            setSetupStage(.controlChannel)
+
+            let channel = try await withStage("控制通道连接") {
+                try await Task.detached(priority: .userInitiated) { [connectInfo, nonce = response.nonce] in
+                    try PSControlChannel.connect(connectInfo: connectInfo, nonce: nonce)
+                }.value
+            }
+            try Task.checkCancellation()
+            lock.withLock { controlChannel = channel }
+            setPhase(.negotiating)
+            // Local LAN Remote Play (manual IP / local pairing) does not use PSN RUDP.
+            // Like Chiaki, do not block waiting for 0x34 here: on LAN the console
+            // proceeds directly to the Takion UDP stream after the control channel.
+            setSetupStage(.takionHandshake)
+            let transport = try await withStage("Takion UDP 握手") {
+                try await Task.detached(priority: .userInitiated) { [connectInfo] in
+                    // Local PS5 Takion runs on UDP 9296 (control/session init is TCP 9295).
+                    // Unit-test mocks may use a custom shared port.
+                    let takionPort: UInt16 = connectInfo.port == 9295 ? 9296 : connectInfo.port
+                    let transport = try PSTakionTransport(host: connectInfo.host, port: takionPort)
+                    try transport.handshake(timeoutMilliseconds: 5_000)
+                    return transport
+                }.value
+            }
+            try Task.checkCancellation()
+            lock.withLock { takionTransport = transport }
+
+            setSetupStage(.streamSetup)
+            let key = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
+            lock.withLock { handshakeKey = key }
+            let setup = try await withStage("BANG/STREAMINFO 握手") {
+                try await Task.detached(priority: .userInitiated) { [connectInfo, nonce = response.nonce, key] in
+                    try Self.performStreamSetup(
+                        transport: transport,
+                        channel: channel,
+                        connectInfo: connectInfo,
+                        nonce: nonce,
+                        handshakeKey: key
+                    )
+                }.value
+            }
+            try Task.checkCancellation()
+
+            let receiver = PSVideoReceiver(streamInfo: setup.streamInfo, sink: self)
+            lock.withLock { videoReceiver = receiver }
+            setPhase(.waitingForFirstFrame)
+            setSetupStage(.waitingForFirstFrame)
+
+            let task = Task.detached(priority: .userInitiated) { [weak self, transport] in
+                while !Task.isCancelled {
+                    guard let incoming = try? transport.receiveIncoming(timeoutMilliseconds: 1_000) else { continue }
+                    switch incoming {
+                    case .video(let packet):
+                        self?.recordReceivedBytes(packet.data.count)
+                        self?.dispatchVideo(packet)
+                    case .audio(let packet):
+                        self?.recordReceivedBytes(packet.data.count)
+                    case .data:
+                        break
+                    }
+                }
+            }
+            lock.withLock { receiverTask = task }
+
+            // Controller input: feedback state carries sticks, feedback history carries buttons.
+            let pendingState = lock.withLock { pendingControllerState }
+            let sender = PSControllerSender(transport: transport, initialState: pendingState)
+            lock.withLock {
+                controllerSender = sender
+                sender.start()
+            }
+
+            let feedback = Task.detached(priority: .utility) { [transport] in
+                var tick = 0
+                let heartbeat = PSTakionProtobuf.encode(.heartbeat)
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    guard !Task.isCancelled else { break }
+                    try? transport.sendCongestion(received: 0, lost: 0)
+                    tick += 1
+                    if tick % 5 == 0 {
+                        // Chiaki sends a Takion HEARTBEAT once per second.
+                        try? transport.sendData(heartbeat, channel: 1, chunkFlags: 1)
+                    }
+                }
+            }
+            lock.withLock { feedbackTask = feedback }
+
+            // The console sends ctrl heartbeat requests; if we stop reading the control
+            // channel it receives no reply and ends the session after roughly 30 seconds.
+            let control = Task.detached(priority: .utility) { [weak self, channel] in
+                while !Task.isCancelled {
+                    do {
+                        _ = try channel.pumpIncoming(timeoutMilliseconds: 1_000)
+                    } catch {
+                        if Task.isCancelled { break }
+                        PSDebugLog.log("ctrl listener stopped: \(error)")
+                        let failure = (error as? PSStreamError) ?? .connectionFailed("PlayStation 控制通道已断开。")
+                        self?.setPhase(.failed(failure))
+                        break
+                    }
+                }
+            }
+            lock.withLock { controlTask = control }
+            return
+        } catch {
+            let mapped = Self.mapError(error)
+            setPhase(.failed(mapped))
+            throw mapped
+        }
+    }
+
+    /// Runs the post-Takion BANG / ECDH / STREAMINFO handshake.
+    private static func performStreamSetup(
+        transport: PSTakionTransport,
+        channel: PSControlChannel,
+        connectInfo: PSStreamConnectInfo,
+        nonce: Data,
+        handshakeKey: Data
+    ) throws -> (secret: Data, streamInfo: PSTakionStreamInfo) {
+        let ecdh = try PSECDH()
+        let launchSpecSessionID = channel.sessionID ?? PSStreamSession.fallbackSessionID()
+        let launchSpecJSON = PSLaunchSpec.format(
+            sessionID: launchSpecSessionID,
+            width: connectInfo.resolution.width,
+            height: connectInfo.resolution.height,
+            handshakeKey: handshakeKey
+        )
+        guard var launchSpecData = launchSpecJSON.data(using: .utf8) else {
+            throw PSStreamError.protocolViolation("Could not encode the LaunchSpec.")
+        }
+        // Chiaki encrypts the trailing NUL byte as part of the LaunchSpec.
+        launchSpecData.append(0)
+        // Chiaki encrypts an all-zero buffer to obtain the RPCrypt keystream,
+        // then XORs it with the LaunchSpec JSON bytes before Base64 encoding.
+        let keyStream = try channel.encryptLaunchSpec(Data(count: launchSpecData.count))
+        let streamBytes = [UInt8](keyStream)
+        let plainBytes = [UInt8](launchSpecData)
+        var xored = [UInt8](repeating: 0, count: plainBytes.count)
+        for i in 0..<plainBytes.count {
+            xored[i] = streamBytes[i] ^ plainBytes[i]
+        }
+        let launchSpecBase64 = Data(xored).base64EncodedString()
+        PSDebugLog.log("LaunchSpec JSON=\(launchSpecJSON) b64Len=\(launchSpecBase64.count)")
+
+        let big = PSTakionProtobuf.encodeBig(
+            clientVersion: 12,
+            sessionKey: launchSpecSessionID,
+            launchSpec: launchSpecBase64,
+            encryptedKey: Data(count: 4),
+            ecdhPublicKey: ecdh.localPublicKey(),
+            ecdhSignature: ecdh.signature(handshakeKey: handshakeKey)
+        )
+        try transport.sendBigMessage(big)
+
+        var earlyStreamInfo: Data?
+        var bangMessage: Data?
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            guard let message = try transport.receiveDataMessage(timeoutMilliseconds: 1_000) else { continue }
+            if bangMessage == nil {
+                if try PSTakionProtobuf.messageType(message) == PSTakionMessageType.bang.rawValue {
+                    bangMessage = message
+                    break
+                } else if try PSTakionProtobuf.messageType(message) == PSTakionMessageType.streamInfo.rawValue {
+                    earlyStreamInfo = message
+                    continue
+                }
+            }
+        }
+        guard let bangMessage else {
+            throw PSStreamError.connectionFailed("The console did not send a BANG handshake.")
+        }
+        let bang = try PSTakionProtobuf.decodeBang(bangMessage)
+        PSDebugLog.log("BANG version=\(bang.serverVersion) token=\(bang.token) versionAccepted=\(bang.versionAccepted) encryptedKeyAccepted=\(bang.encryptedKeyAccepted) bangSession=\(bang.sessionKey) ctrlSession=\(channel.sessionID ?? "nil") ctrlFallback=\(channel.sessionIDIsFallback) launchSpec=\(launchSpecJSON.prefix(120)) bigLen=\(big.count)")
+        guard bang.versionAccepted else {
+            throw PSStreamError.protocolViolation("The console rejected the stream protocol version.")
+        }
+        guard bang.encryptedKeyAccepted else {
+            throw PSStreamError.protocolViolation("The console rejected the encrypted session key (ctrlSession=\(channel.sessionID ?? "nil"), fallback=\(channel.sessionIDIsFallback), bangSession=\(bang.sessionKey)).")
+        }
+        let secret = try ecdh.deriveSecret(
+            remotePublicKey: bang.ecdhPublicKey,
+            remoteSignature: bang.ecdhSignature,
+            handshakeKey: handshakeKey
+        )
+        let localCrypt = try PSGKCrypt(index: 2, handshakeKey: handshakeKey, ecdhSecret: secret)
+        let remoteCrypt = try PSGKCrypt(index: 3, handshakeKey: handshakeKey, ecdhSecret: secret)
+        transport.enableCrypt(local: localCrypt, remote: remoteCrypt)
+
+        var streamInfoData = earlyStreamInfo
+        let streamDeadline = Date().addingTimeInterval(10)
+        while streamInfoData == nil, Date() < streamDeadline {
+            guard let message = try transport.receiveDataMessage(timeoutMilliseconds: 1_000) else { continue }
+            if try PSTakionProtobuf.messageType(message) == PSTakionMessageType.streamInfo.rawValue {
+                streamInfoData = message
+            }
+        }
+        guard let streamInfoData else {
+            throw PSStreamError.connectionFailed("The console did not send STREAMINFO.")
+        }
+        let streamInfo = try PSTakionProtobuf.decodeStreamInfo(streamInfoData)
+        guard !streamInfo.resolutions.isEmpty, !streamInfo.audioHeader.isEmpty else {
+            throw PSStreamError.protocolViolation("The console STREAMINFO is incomplete.")
+        }
+
+        // Acknowledge stream info, announce a controller, and enable microphone input.
+        let streamInfoAck = PSTakionProtobuf.encode(.streamInfoAck)
+        try transport.sendData(streamInfoAck, channel: 9, chunkFlags: 1)
+        let controller = PSTakionProtobuf.encodeControllerConnection(connected: true, controllerType: 2)
+        try transport.sendData(controller, channel: 1, chunkFlags: 1)
+        let microphone = PSTakionProtobuf.encodeAudioStreamInfo(audioHeader: PSLaunchSpec.microphoneAudioHeader)
+        try transport.sendData(microphone, channel: 1, chunkFlags: 1)
+        // Kick off the feedback/congestion stream; the console needs these before
+        // it starts sending audio/video packets.
+        try transport.sendFeedbackState(sequence: 0)
+        try transport.sendCongestion(received: 0, lost: 0)
+        return (secret, streamInfo)
+    }
+
+    private static func fallbackSessionID() -> String {
+        // Chiaki/PeaSyo format: an uptime timestamp followed by Base64 of 48 random bytes.
+        let seconds = Int(ProcessInfo.processInfo.systemUptime)
+        let random = Data((0..<48).map { _ in UInt8.random(in: 0...255) })
+        return "\(seconds)\(random.base64EncodedString())"
+    }
+
+    public func stop() async {
+        setPhase(.disconnecting)
+        let (channel, transport, task, feedback, control, sender) = lock.withLock { () -> (PSControlChannel?, PSTakionTransport?, Task<Void, Never>?, Task<Void, Never>?, Task<Void, Never>?, PSControllerSender?) in
+            let currentChannel = controlChannel
+            let currentTransport = takionTransport
+            let currentTask = receiverTask
+            let currentFeedback = feedbackTask
+            let currentControl = controlTask
+            let currentSender = controllerSender
+            controlChannel = nil
+            takionTransport = nil
+            receiverTask = nil
+            feedbackTask = nil
+            controlTask = nil
+            controllerSender = nil
+            videoReceiver = nil
+            return (currentChannel, currentTransport, currentTask, currentFeedback, currentControl, currentSender)
+        }
+        feedback?.cancel()
+        task?.cancel()
+        control?.cancel()
+        sender?.stop()
+        channel?.closeSocket()
+        transport?.close()
+        setPhase(.idle)
+    }
+
+    private func dispatchVideo(_ packet: PSTakionAVPacket) {
+        let receiver = lock.withLock { videoReceiver }
+        receiver?.handle(packet)
+    }
+
+    private func recordReceivedBytes(_ count: Int) {
+        let now = Date().timeIntervalSinceReferenceDate
+        lock.lock()
+        byteWindowCount += count
+        let elapsed = now - byteWindowStart
+        if elapsed >= 1 {
+            _statistics.bitrateMbps = Double(byteWindowCount) * 8 / elapsed / 1_000_000
+            byteWindowCount = 0
+            byteWindowStart = now
+        }
+        lock.unlock()
+    }
+
+    /// Receives decoded frames from the internal H.264 decoder and forwards them to the app sink.
+    public func receive(_ frame: PSVideoFrame) {
+        let width = CVPixelBufferGetWidth(frame.pixelBuffer)
+        let height = CVPixelBufferGetHeight(frame.pixelBuffer)
+        let now = Date().timeIntervalSinceReferenceDate
+        let (sink, shouldAdvance) = lock.withLock { () -> ((any PSVideoFrameSink)?, Bool) in
+            _statistics.width = width
+            _statistics.height = height
+            lastFrameTime = now
+            frameWindowCount += 1
+            let elapsed = now - frameWindowStart
+            if elapsed >= 0.5 {
+                _statistics.framesPerSecond = Double(frameWindowCount) / elapsed
+                frameWindowCount = 0
+                frameWindowStart = now
+            }
+            let advance = _phase == .waitingForFirstFrame
+            if advance {
+                _phase = .streaming
+                _setupStage = .streaming
+            }
+            return (videoSink, advance)
+        }
+        _ = shouldAdvance
+        sink?.receive(frame)
+    }
+
+    public func setVideoSink(_ sink: (any PSVideoFrameSink)?) {
+        lock.withLock { videoSink = sink }
+    }
+
+    public func setAudioSink(_ sink: (any PSAudioFrameSink)?) {
+        lock.withLock { audioSink = sink }
+    }
+
+    public func send(_ state: PSControllerState) {
+        let sender = lock.withLock { () -> PSControllerSender? in
+            pendingControllerState = state
+            return controllerSender
+        }
+        sender?.setState(state)
+    }
+
+    private func setPhase(_ phase: PSStreamPhase) {
+        lock.withLock { _phase = phase }
+    }
+
+    private func setSetupStage(_ stage: PSStreamSetupStage) {
+        lock.withLock { _setupStage = stage }
+    }
+
+    private func withStage<T>(_ stage: String, _ body: () async throws -> T) async throws -> T {
+        do {
+            return try await body()
+        } catch {
+            let mapped = Self.mapError(error)
+            throw PSStreamError.connectionFailed("[\(stage)] \(mapped.localizedDescription)")
+        }
+    }
+
+    private static func mapError(_ error: Error) -> PSStreamError {
+        if let streamError = error as? PSStreamError {
+            return streamError
+        }
+        if error is CancellationError {
+            return .cancelled
+        }
+        return .connectionFailed(error.localizedDescription)
+    }
+}

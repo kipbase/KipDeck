@@ -27,6 +27,8 @@ public actor StreamController {
     private var peerConnection: PeerConnection?
     private var hostChannels: HostChannels
     private var phase: StreamPhase = .provisioning
+    private var startupStage: StreamStartupStage = .preparingConnection
+    private var hasMediaTracks = false
     private var periodicTasks: [Task<Void, Never>] = []
     private var eventTask: Task<Void, Never>?
     private var candidateGathering = CandidateGathering()
@@ -62,6 +64,7 @@ public actor StreamController {
 
     public func start(sink: VideoFrameReceiving, runtime: StreamRuntime) async {
         startedAt = .now
+        publishStartupStage(.preparingConnection, force: true)
 
         do {
             let peerConnection = try makePeerConnection(sink: sink, runtime: runtime)
@@ -135,6 +138,10 @@ public actor StreamController {
             log.info("Channel \(label.rawValue) closed")
         case .mediaTracksReady:
             mark("media tracks ready")
+            hasMediaTracks = true
+            if startupStage == .waitingForMedia {
+                publishStartupStage(.waitingForFirstFrame)
+            }
             requestKeyframe()
         }
     }
@@ -204,6 +211,7 @@ public actor StreamController {
 
     private func provision() async throws {
         setPhase(.provisioning)
+        publishStartupStage(.requestingSession)
 
         let gssvSession =
             switch target {
@@ -244,12 +252,23 @@ public actor StreamController {
         updateContinuation.yield(.phase(phase))
     }
 
+    private func publishStartupStage(
+        _ stage: StreamStartupStage,
+        force: Bool = false
+    ) {
+        guard force || startupStage != stage else { return }
+
+        startupStage = stage
+        updateContinuation.yield(.startupStage(stage))
+    }
+
     private func connect(peerConnection: PeerConnection, offer: String) async throws {
         guard let gssvSession else { return }
 
         mark("provisioned")
 
         setPhase(.connecting)
+        publishStartupStage(.exchangingSDP)
 
         async let configuredKeepAlive: Duration? = try? await gssvSession.keepAliveInterval()
         let answer = try await gssvSession.exchangeSDP(offer: offer)
@@ -260,8 +279,10 @@ public actor StreamController {
 
         try await peerConnection.setAnswer(answer.sdp)
 
+        publishStartupStage(.collectingCandidates)
         try await waitForLocalCandidates()
 
+        publishStartupStage(.exchangingICE)
         let remote = try await gssvSession.exchangeICE(candidateGathering.candidates)
         mark("ICE answered")
         log.info("Host sent \(remote.count) candidates")
@@ -270,10 +291,14 @@ public actor StreamController {
             await peerConnection.addRemoteCandidate(candidate)
         }
 
+        publishStartupStage(.connectingICE)
         let connectionTimeout: Duration = .seconds(20)
 
         try await waitUntilConnected(timeout: connectionTimeout)
         mark("connected")
+        publishStartupStage(
+            hasMediaTracks ? .waitingForFirstFrame : .waitingForMedia
+        )
 
         keepAliveInterval = await configuredKeepAlive ?? keepAliveInterval
     }

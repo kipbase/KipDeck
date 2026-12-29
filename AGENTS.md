@@ -60,8 +60,8 @@ open --env KIPDECK_MOCK_UI=1 --env KIPDECK_MOCK_PAGE=settings-general \
 
 ## 账号、签名与安全
 
-- 登录使用 Microsoft 设备码流程，凭据存 Keychain（service 为 `com.kipbase.KipDeck.accounts`）。Keychain 条目可能因签名变化弹密码框，而用户不知道钥匙串密码：调试尽量用 `KIPDECK_MOCK_UI=1` 假数据；不要主动读取或删除用户的 Keychain 条目。
-- Debug 是 ad-hoc 签名，Release 用开发证书签名，两者 Keychain ACL 不互通。
+- 登录凭据存 Keychain（service 为 `com.kipbase.KipDeck.accounts`，PSKit 为 `com.kipbase.KipDeck.pskit.accounts` / `com.kipbase.KipDeck.pskit.consoles`）。不要主动读取或删除用户的 Keychain 条目。
+- Debug 与 Release 统一使用 Apple Development 开发证书签名（Team ID `X8G48KZ7CG`，`project.yml` 里的 `CODE_SIGN_IDENTITY` / `DEVELOPMENT_TEAM`），本地重新编译后签名指纹保持稳定，Keychain 不会每次重新授权。
 - 头像通过 `XboxLiveClient.profile()` 读取 `GameDisplayPicRaw`，并按 XUID 缓存在 UserDefaults（`profile.avatarURLs`）。
 
 ## 发布与 Push 流程（重要）

@@ -5,6 +5,7 @@ import SwiftUI
 struct StreamStatisticsOverlay: View {
     let statistics: StreamStatistics
     let usesAutomaticQuality: Bool
+    @Environment(\.localization) private var l10n
 
     private struct StatRow {
         let label: String
@@ -14,7 +15,7 @@ struct StreamStatisticsOverlay: View {
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
             GridRow {
-                Text("延迟")
+                Text(l10n.t("延迟"))
                     .foregroundStyle(.white.opacity(0.55))
 
                 HStack(spacing: 5) {
@@ -65,22 +66,22 @@ struct StreamStatisticsOverlay: View {
 
     private var rows: [StatRow] {
         [
-            StatRow(label: "分辨率", value: resolutionText),
-            StatRow(label: "编码", value: statistics.codec ?? "—"),
-            StatRow(label: "帧率", value: frameRateText),
-            StatRow(label: "码率", value: bitrateText),
-            StatRow(label: "网络", value: networkText),
-            StatRow(label: "往返延迟", value: durationText(statistics.roundTripMs)),
-            StatRow(label: "解码", value: durationText(statistics.decodeMs)),
-            StatRow(label: "抖动缓冲", value: durationText(statistics.jitterBufferMs)),
-            StatRow(label: "显示", value: durationText(statistics.displayMs)),
-            StatRow(label: "丢包率", value: packetLossText),
+            StatRow(label: l10n.t("分辨率"), value: resolutionText),
+            StatRow(label: l10n.statsCodecLabel, value: statistics.codec ?? "—"),
+            StatRow(label: l10n.t("帧率"), value: frameRateText),
+            StatRow(label: l10n.t("码率"), value: bitrateText),
+            StatRow(label: l10n.t("网络"), value: networkText),
+            StatRow(label: l10n.t("往返延迟"), value: durationText(statistics.roundTripMs)),
+            StatRow(label: l10n.t("解码"), value: durationText(statistics.decodeMs)),
+            StatRow(label: l10n.t("抖动缓冲"), value: durationText(statistics.jitterBufferMs)),
+            StatRow(label: l10n.t("显示"), value: durationText(statistics.displayMs)),
+            StatRow(label: l10n.t("丢包率"), value: packetLossText),
         ]
     }
 
     private var latencyText: String {
         guard let latency = statistics.estimatedLatencyMs else { return "—" }
-        return "≈ \(Int(latency.rounded())) 毫秒"
+        return l10n.f("≈ %@ 毫秒", String(Int(latency.rounded())))
     }
 
     private var latencyColor: Color {
@@ -97,7 +98,7 @@ struct StreamStatisticsOverlay: View {
     private var resolutionText: String {
         guard let size = statistics.resolution else { return "—" }
         let dimensions = "\(Int(size.width))×\(Int(size.height))"
-        return usesAutomaticQuality ? "\(dimensions) · 自动" : dimensions
+        return usesAutomaticQuality ? l10n.f("%@ · 自动", dimensions) : dimensions
     }
 
     private var frameRateText: String {
@@ -122,7 +123,7 @@ struct StreamStatisticsOverlay: View {
 
     private func durationText(_ milliseconds: Double?) -> String {
         guard let milliseconds else { return "—" }
-        return "\(Int(milliseconds.rounded())) 毫秒"
+        return l10n.f("%@ 毫秒", String(Int(milliseconds.rounded())))
     }
 
     private var networkText: String {
@@ -130,16 +131,16 @@ struct StreamStatisticsOverlay: View {
         var parts: [String] = []
 
         switch path {
-        case .local: parts.append("局域网")
-        case .internet: parts.append("互联网")
-        case .relay: parts.append("中继")
+        case .local: parts.append(l10n.t("局域网"))
+        case .internet: parts.append(l10n.t("互联网"))
+        case .relay: parts.append(l10n.t("中继"))
         }
 
         if let interface = statistics.interface {
             switch interface {
             case "wifi": parts.append("Wi-Fi")
-            case "ethernet": parts.append("以太网")
-            case "cellular": parts.append("蜂窝网络")
+            case "ethernet": parts.append(l10n.t("以太网"))
+            case "cellular": parts.append(l10n.t("蜂窝网络"))
             default: break
             }
         }

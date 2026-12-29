@@ -7,6 +7,7 @@
 - 请先阅读 [README.md](README.md) 和 [AGENTS.md](AGENTS.md)，后者记录了项目的 UI、布局与代码偏好
 - 提交代码前请确认能在本地成功执行 `./scripts/build.sh`
 - 如果你要改动 `Vendor/StarfoldPackages/` 里的依赖代码，请在 PR 描述中说明改动原因，尽量保持修改最小化
+- 本项目以 AGPL-3.0 授权，提交 Pull Request 即表示同意你的贡献按 AGPL-3.0 发布
 
 ## 提交 Issue
 

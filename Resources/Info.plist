@@ -35,7 +35,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>KipDeck 需要访问本地网络，以便连接同一网络下的 XBOX 主机进行串流。</string>
+	<string>KipDeck 需要访问本地网络，以便发现并连接同一网络下的 XBOX 与 PlayStation 主机进行串流。</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -26,4 +26,13 @@ public struct GamepadState: Equatable, Sendable {
         self.leftTrigger = leftTrigger
         self.rightTrigger = rightTrigger
     }
+
+    public func isPressed(_ button: GamepadButton) -> Bool {
+        buttons.contains(button)
+    }
+
+    public var leftStickValue: SIMD2<Float> { leftStick }
+    public var rightStickValue: SIMD2<Float> { rightStick }
+    public var leftTriggerValue: Float { leftTrigger }
+    public var rightTriggerValue: Float { rightTrigger }
 }

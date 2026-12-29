@@ -3,6 +3,7 @@ import SwiftUI
 
 struct KeyboardMappingEditor: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.localization) private var l10n
 
     let onConfirm: ([KeyboardKeyBinding]) -> Void
 
@@ -55,11 +56,11 @@ struct KeyboardMappingEditor: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("键盘映射")
+                Text(l10n.t("键盘映射"))
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(Color.appTextPrimary)
 
-                Text("点击右侧按键，再按下新的键盘按键即可修改。若新按键已被其他项占用，两项会自动交换。")
+                Text(l10n.t("点击右侧按键，再按下新的键盘按键即可修改。若新按键已被其他项占用，两项会自动交换。"))
                     .font(.system(size: 12))
                     .foregroundStyle(Color.appTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -73,7 +74,7 @@ struct KeyboardMappingEditor: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.counterclockwise")
-                    Text("恢复初始")
+                    Text(l10n.t("恢复初始"))
                 }
                 .font(.system(size: 12, weight: .medium))
             }
@@ -81,7 +82,7 @@ struct KeyboardMappingEditor: View {
             .buttonBorderShape(.capsule)
             .controlSize(.small)
             .disabled(draft == .kipDeckDefaults)
-            .help("恢复为 Starfold 风格的默认键盘映射")
+            .help(l10n.t("恢复为 Starfold 风格的默认键盘映射"))
         }
     }
 
@@ -89,7 +90,7 @@ struct KeyboardMappingEditor: View {
         let isRecording = recordingIndex == index
 
         return HStack(spacing: 12) {
-            Text(binding.action.title)
+            Text(binding.action.title(l10n))
                 .font(.system(size: 13))
                 .foregroundStyle(Color.appTextPrimary)
 
@@ -98,7 +99,7 @@ struct KeyboardMappingEditor: View {
             Button {
                 beginCapture(at: index)
             } label: {
-                Text(isRecording ? "按下按键…" : binding.keyName)
+                Text(isRecording ? l10n.t("按下按键…") : binding.keyName(l10n))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(isRecording ? Color.appModifiedDot : Color.appTextPrimary)
                     .lineLimit(1)
@@ -118,7 +119,7 @@ struct KeyboardMappingEditor: View {
                     )
             }
             .buttonStyle(.plain)
-            .help("点击后按下新的键盘按键")
+            .help(l10n.t("点击后按下新的键盘按键"))
         }
         .frame(minHeight: 42)
     }
@@ -126,7 +127,7 @@ struct KeyboardMappingEditor: View {
     private var footer: some View {
         HStack(spacing: 12) {
             if let recordingIndex, draft.indices.contains(recordingIndex) {
-                Text("正在修改「\(draft[recordingIndex].action.title)」，请按下新的键盘按键…")
+                Text(l10n.f("正在修改「%@」，请按下新的键盘按键…", draft[recordingIndex].action.title(l10n)))
                     .font(.system(size: 12))
                     .foregroundStyle(Color.appModifiedDot)
                     .lineLimit(1)
@@ -134,7 +135,7 @@ struct KeyboardMappingEditor: View {
 
             Spacer(minLength: 12)
 
-            Button("取消") {
+            Button(l10n.t("取消")) {
                 endCapture()
                 dismiss()
             }
@@ -142,7 +143,7 @@ struct KeyboardMappingEditor: View {
             .buttonBorderShape(.capsule)
             .keyboardShortcut(.cancelAction)
 
-            Button("确认") {
+            Button(l10n.t("确认")) {
                 endCapture()
                 onConfirm(draft)
                 dismiss()
@@ -189,12 +190,13 @@ struct KeyboardMappingEditor: View {
 /// Read-only keyboard mapping overview shown from the in-stream controller popover.
 struct KeyboardMappingViewer: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.localization) private var l10n
 
     let bindings: [KeyboardKeyBinding]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("键盘映射")
+            Text(l10n.t("键盘映射"))
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.horizontal, 24)
@@ -206,13 +208,13 @@ struct KeyboardMappingViewer: View {
                     VStack(spacing: 0) {
                         ForEach(Array(bindings.enumerated()), id: \.offset) { index, binding in
                             HStack(spacing: 12) {
-                                Text(binding.action.title)
+                                Text(binding.action.title(l10n))
                                     .font(.system(size: 13))
                                     .foregroundStyle(Color.appTextPrimary)
 
                                 Spacer(minLength: 12)
 
-                                Text(binding.keyName)
+                                Text(binding.keyName(l10n))
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(Color.appTextPrimary)
                                     .lineLimit(1)
@@ -242,7 +244,7 @@ struct KeyboardMappingViewer: View {
 
             HStack {
                 Spacer()
-                Button("关闭") {
+                Button(l10n.t("关闭")) {
                     dismiss()
                 }
                 .buttonStyle(.glass)

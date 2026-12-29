@@ -9,15 +9,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .general: "通用"
-        case .streaming: "串流"
-        case .controller: "手柄"
-        case .about: "关于"
-        }
-    }
-
     var icon: String {
         switch self {
         case .general: "gearshape.fill"
@@ -30,6 +21,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.localization) private var l10n
     let tab: SettingsTab
 
     @State private var streamingPlatform: StreamingPlatform = .xbox
@@ -40,7 +32,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
-                Text(tab.title)
+                Text(l10n.title(for: tab))
                     .font(.system(size: 28, weight: .bold))
 
                 Spacer()
@@ -51,7 +43,7 @@ struct SettingsView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.counterclockwise")
-                            Text("恢复默认设置")
+                            Text(l10n.t("恢复默认设置"))
                         }
                         .font(.system(size: 13, weight: .medium))
                     }
@@ -80,16 +72,25 @@ struct SettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .alert("恢复默认设置？", isPresented: $isShowingResetConfirmation) {
-            Button("取消", role: .cancel) {}
-            Button("恢复默认", role: .destructive) {
+        .alert(l10n.t("恢复默认设置？"), isPresented: $isShowingResetConfirmation) {
+            Button(l10n.t("取消"), role: .cancel) {}
+            Button(l10n.t("恢复默认"), role: .destructive) {
                 resetCurrentPage()
             }
         } message: {
-            Text("将把「\(tab.title)」页面的设置恢复为默认值，不会影响其他页面。")
+            Text(l10n.f("将把「%@」页面的设置恢复为默认值，不会影响其他页面。", l10n.title(for: tab)))
         }
         .onAppear {
             refreshHDRDisplayAvailability()
+            if !availableStreamingPlatforms.contains(streamingPlatform),
+               let first = availableStreamingPlatforms.first {
+                streamingPlatform = first
+            }
+        }
+        .onChange(of: availableStreamingPlatforms) { _, platforms in
+            if !platforms.contains(streamingPlatform), let first = platforms.first {
+                streamingPlatform = first
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             refreshHDRDisplayAvailability()
@@ -122,6 +123,25 @@ struct SettingsView: View {
         )
     }
 
+    private var availableStreamingPlatforms: [StreamingPlatform] {
+        var detected = Set(model.consoles.map(\.streamingPlatform))
+        if !model.xboxLinkedAccounts.isEmpty {
+            detected.insert(.xbox)
+        }
+        if !model.playStationLinkedAccounts.isEmpty
+            || model.activePlayStationAccountID != nil
+            || !model.psConsoles.isEmpty {
+            detected.insert(.playstation)
+        }
+        let ordered = StreamingPlatform.allCases.filter { detected.contains($0) }
+        return ordered.isEmpty ? [.xbox] : ordered
+    }
+
+    private var activeStreamingPlatform: StreamingPlatform {
+        let platforms = availableStreamingPlatforms
+        return platforms.contains(streamingPlatform) ? streamingPlatform : (platforms.first ?? .xbox)
+    }
+
     private func resetCurrentPage() {
         switch tab {
         case .general:
@@ -142,16 +162,16 @@ struct SettingsView: View {
         @Bindable var settings = model.settings
 
         VStack(alignment: .leading, spacing: 8) {
-            Text("外观")
+            Text(l10n.t("外观"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.horizontal, 4)
 
             SettingsCard {
-                SettingsRow(label: "应用语言", isModified: settings.isLanguageModified) {
+                SettingsRow(label: l10n.t("应用语言"), isModified: settings.isLanguageModified) {
                     Picker("", selection: $settings.language) {
                         ForEach(AppLanguage.allCases) { language in
-                            Text(language.title).tag(language)
+                            Text(l10n.title(for: language)).tag(language)
                         }
                     }
                     .labelsHidden()
@@ -159,10 +179,10 @@ struct SettingsView: View {
                     .fixedSize()
                 }
                 SettingsDivider()
-                SettingsRow(label: "主题", isModified: settings.isThemeModified) {
+                SettingsRow(label: l10n.t("主题"), isModified: settings.isThemeModified) {
                     Picker("", selection: $settings.theme) {
                         ForEach(AppTheme.allCases) { theme in
-                            Text(theme.title).tag(theme)
+                            Text(l10n.title(for: theme)).tag(theme)
                         }
                     }
                     .labelsHidden()
@@ -173,7 +193,7 @@ struct SettingsView: View {
         }
 
         SettingsCard {
-            SettingsRow(label: "串流时隐藏鼠标指针", isModified: settings.isHideCursorModified) {
+            SettingsRow(label: l10n.t("串流时隐藏鼠标指针"), isModified: settings.isHideCursorModified) {
                 Toggle("", isOn: $settings.hideCursor)
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -182,11 +202,32 @@ struct SettingsView: View {
         }
 
         SettingsCard {
-            SettingsRow(label: "退出时断开串流", isModified: settings.isDisconnectOnQuitModified) {
+            SettingsRow(label: l10n.t("退出时断开串流"), isModified: settings.isDisconnectOnQuitModified) {
                 Toggle("", isOn: $settings.disconnectOnQuit)
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .tint(.appGreen)
+            }
+        }
+
+        VStack(alignment: .leading, spacing: 8) {
+            Text(l10n.t("账号"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.appTextSecondary)
+                .padding(.horizontal, 4)
+
+            SettingsCard {
+                SettingsRow(
+                    label: l10n.t("添加账号"),
+                    description: l10n.t("登录 XBOX 或 PlayStation 账号，并为至少一台主机完成配对。")
+                ) {
+                    Button(l10n.t("添加账号")) {
+                        model.beginAddingAccount()
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                }
             }
         }
     }
@@ -200,8 +241,8 @@ struct SettingsView: View {
         SettingsCard {
             VStack(alignment: .leading, spacing: 0) {
                 SettingsRow(
-                    label: "MetalFX 超分辨率",
-                    description: "使用 MetalFX 将串流画面放大到窗口分辨率；设备不支持时自动回退，XBOX 和 PlayStation 通用。",
+                    label: l10n.t("MetalFX 超分辨率"),
+                    description: l10n.t("使用 MetalFX 将串流画面放大到窗口分辨率；设备不支持时自动回退，XBOX 和 PlayStation 通用。"),
                     isModified: settings.isMetalFXUpscalingModified
                 ) {
                     Toggle("", isOn: $settings.metalFXUpscalingEnabled)
@@ -213,18 +254,18 @@ struct SettingsView: View {
                 SettingsDivider()
 
                 SettingsRow(
-                    label: "锐化",
-                    description: "找回视频压缩损失的细节。",
+                    label: l10n.t("锐化"),
+                    description: l10n.t("找回视频压缩损失的细节。"),
                     isModified: settings.isSharpeningModified
                 ) {
                     HStack(spacing: 8) {
-                        Text("关闭")
+                        Text(l10n.title(for: .off))
                             .font(.system(size: 12))
                             .foregroundStyle(Color.appTextSecondary)
                             .fixedSize()
                         Slider(value: $settings.sharpening, in: 0...1)
                             .frame(width: 170)
-                        Text("高")
+                        Text(l10n.title(for: .high))
                             .font(.system(size: 12))
                             .foregroundStyle(Color.appTextSecondary)
                             .fixedSize()
@@ -234,8 +275,8 @@ struct SettingsView: View {
                 SettingsDivider()
 
                 SettingsRow(
-                    label: "帧生成（实验性）",
-                    description: "开启后会把 30/60fps 画面补到 60/120fps，具体以实际效果为准，并会增加输入延迟。",
+                    label: l10n.t("帧生成（实验性）"),
+                    description: l10n.t("开启后会把 30/60fps 画面补到 60/120fps，具体以实际效果为准，并会增加输入延迟。"),
                     isModified: settings.isFrameGenerationModified
                 ) {
                     Toggle("", isOn: frameGenerationBinding)
@@ -247,22 +288,30 @@ struct SettingsView: View {
             }
         }
 
-        StreamingPlatformTabs(selection: $streamingPlatform)
+        if availableStreamingPlatforms.count > 1 {
+            StreamingPlatformTabs(
+                platforms: availableStreamingPlatforms,
+                selection: Binding(
+                    get: { activeStreamingPlatform },
+                    set: { streamingPlatform = $0 }
+                )
+            )
+        }
 
-        switch streamingPlatform {
+        switch activeStreamingPlatform {
         case .xbox:
             VStack(alignment: .leading, spacing: 8) {
-                Text("编码")
+                Text(l10n.t("编码"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.appTextSecondary)
                     .padding(.horizontal, 4)
 
                 SettingsCard {
                     VStack(alignment: .leading, spacing: 0) {
-                        SettingsRow(label: "视频编码", isModified: settings.isXboxCodecPreferenceModified) {
+                        SettingsRow(label: l10n.t("视频编码"), isModified: settings.isXboxCodecPreferenceModified) {
                             Picker("", selection: $settings.xboxCodecPreference) {
                                 ForEach(XboxCodecPreference.allCases) { option in
-                                    Text(option.title).tag(option)
+                                    Text(l10n.title(for: option)).tag(option)
                                 }
                             }
                             .labelsHidden()
@@ -272,10 +321,10 @@ struct SettingsView: View {
 
                         SettingsDivider()
 
-                        SettingsRow(label: "最高码率", isModified: settings.isXboxMaxBitrateModified) {
+                        SettingsRow(label: l10n.t("最高码率"), isModified: settings.isXboxMaxBitrateModified) {
                             Picker("", selection: $settings.xboxMaxBitrate) {
                                 ForEach(ConsoleBitrateOption.allCases) { option in
-                                    Text(option.title).tag(option)
+                                    Text(l10n.title(for: option)).tag(option)
                                 }
                             }
                             .labelsHidden()
@@ -285,7 +334,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Text("画质")
+                Text(l10n.t("画质"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.appTextSecondary)
                     .padding(.horizontal, 4)
@@ -293,8 +342,8 @@ struct SettingsView: View {
                 SettingsCard {
                     VStack(alignment: .leading, spacing: 0) {
                         SettingsRow(
-                            label: "默认串流画质",
-                            description: "自动：由主机根据机型和显示输出决定分辨率。XBOX Series X|S 最高 1440p（主机显示输出设为 1440p 或 4K UHD 时），XBOX One 系列最高 1080p。",
+                            label: l10n.t("默认串流画质"),
+                            description: l10n.t("自动：由主机根据机型和显示输出决定分辨率。XBOX Series X|S 最高 1440p（主机显示输出设为 1440p 或 4K UHD 时），XBOX One 系列最高 1080p。"),
                             isModified: settings.isXboxQualityModified
                         ) {
                             QualityPicker(selection: $settings.xboxDefaultQuality)
@@ -303,10 +352,10 @@ struct SettingsView: View {
                         SettingsDivider()
 
                         SettingsRow(
-                            label: "HDR 色调映射",
+                            label: l10n.t("HDR 色调映射"),
                             description: hasHDRDisplay
-                                ? "把 XBOX 的 SDR 画面映射到显示器 HDR 亮度范围，高光更亮。这是本地转换，不是原生 HDR。"
-                                : "未检测到支持 HDR 的显示器，暂不可用。",
+                                ? l10n.t("把 XBOX 的 SDR 画面映射到显示器 HDR 亮度范围，高光更亮。这是本地转换，不是原生 HDR。")
+                                : l10n.t("未检测到支持 HDR 的显示器，暂不可用。"),
                             isModified: settings.isHDRToneMappingModified
                         ) {
                             Toggle("", isOn: hdrToneMappingBinding)
@@ -320,8 +369,8 @@ struct SettingsView: View {
 
                 SettingsCard {
                     SettingsRow(
-                        label: "串流时开启主机电源",
-                        description: "关闭时直接从待机状态串流，主机电源灯不亮；开启后会先彻底开机再串流，并可能唤醒显示器。",
+                        label: l10n.t("串流时开启主机电源"),
+                        description: l10n.t("关闭时直接从待机状态串流，主机电源灯不亮；开启后会先彻底开机再串流，并可能唤醒显示器。"),
                         isModified: settings.isXboxPowerOnWhenStreamingModified
                     ) {
                         Toggle("", isOn: $settings.xboxPowerOnWhenStreaming)
@@ -333,7 +382,25 @@ struct SettingsView: View {
             }
 
         case .playstation:
-            EmptyView()
+            VStack(alignment: .leading, spacing: 8) {
+                Text(l10n.t("画质"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .padding(.horizontal, 4)
+
+                SettingsCard {
+                    SettingsRow(
+                        label: l10n.t("默认串流画质"),
+                        description: l10n.t("自动：PlayStation 串流最高 1080p，由主机根据网络状况和显示设备选择合适的分辨率。"),
+                        isModified: settings.isPlayStationQualityModified
+                    ) {
+                        QualityPicker(
+                            selection: $settings.playStationDefaultQuality,
+                            options: ConsoleQualityOption.playStationOptions
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -344,7 +411,7 @@ struct SettingsView: View {
         @Bindable var settings = model.settings
 
         SettingsCard {
-            SettingsRow(label: "震动反馈", isModified: settings.isRumbleModified) {
+            SettingsRow(label: l10n.t("震动反馈"), isModified: settings.isRumbleModified) {
                 Toggle("", isOn: $settings.rumbleEnabled)
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -354,11 +421,11 @@ struct SettingsView: View {
 
         SettingsCard {
             SettingsRow(
-                label: "开启键盘映射",
+                label: l10n.t("开启键盘映射"),
                 isModified: settings.isKeyboardMappingModified
             ) {
                 HStack(spacing: 10) {
-                    Button("编辑映射") {
+                    Button(l10n.t("编辑映射")) {
                         isShowingKeyboardMapping = true
                     }
                     .buttonStyle(.glass)
@@ -376,11 +443,11 @@ struct SettingsView: View {
         SettingsCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("已连接的手柄")
+                    Text(l10n.t("已连接的手柄"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.appTextPrimary)
                     Spacer()
-                    Button("刷新") {
+                    Button(l10n.t("刷新")) {
                         model.controllerHub.checkControllers()
                     }
                     .buttonStyle(.plain)
@@ -389,7 +456,7 @@ struct SettingsView: View {
                 }
 
                 if model.controllerHub.connectedControllers.isEmpty {
-                    Text("未检测到手柄。连接 XBOX 手柄或其他受支持的手柄后会自动出现在这里。")
+                    Text(l10n.t("未检测到手柄。连接 XBOX 手柄或其他受支持的手柄后会自动出现在这里。"))
                         .font(.system(size: 12))
                         .foregroundStyle(Color.appTextSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -402,7 +469,7 @@ struct SettingsView: View {
                                 .font(.system(size: 13))
                                 .lineLimit(1)
                             Spacer()
-                            Text("玩家 \(Int(controller.slot) + 1)")
+                            Text(l10n.f("玩家 %@", String(Int(controller.slot) + 1)))
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color.appTextSecondary)
                             if let battery = controller.batteryLevel {
@@ -411,7 +478,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.appTextSecondary)
                                     .monospacedDigit()
                             }
-                            Button("测试振动") {
+                            Button(l10n.t("测试振动")) {
                                 model.controllerHub.testRumble(slot: controller.slot)
                             }
                             .buttonStyle(.bordered)
@@ -435,7 +502,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(AppConfig.displayName)
                         .font(.system(size: 18, weight: .bold))
-                    Text("版本 \(AppConfig.version)")
+                    Text(l10n.f("版本 %@", AppConfig.version))
                         .font(.system(size: 12))
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -443,12 +510,12 @@ struct SettingsView: View {
 
             SettingsCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("非官方 XBOX 串流客户端，与 Microsoft、XBOX 无关。")
+                    Text(l10n.t("非官方 XBOX 串流客户端，与 Microsoft、XBOX 无关。"))
                         .font(.system(size: 13))
                         .foregroundStyle(Color.appTextPrimary)
 
-                    Text("当前版本仅支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），暂不支持 XBOX Cloud Gaming（xCloud）与 PlayStation 串流。")
-                    Text("串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。")
+                    Text(l10n.t("当前版本仅支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），暂不支持 XBOX Cloud Gaming（xCloud）与 PlayStation 串流。"))
+                    Text(l10n.t("串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。"))
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(Color.appTextSecondary)
@@ -480,6 +547,7 @@ struct SettingsCard<Content: View>: View {
 }
 
 struct SettingsRow<Content: View>: View {
+    @Environment(\.localization) private var l10n
     let label: String
     let description: String?
     let isModified: Bool
@@ -509,8 +577,8 @@ struct SettingsRow<Content: View>: View {
                         Circle()
                             .fill(Color.appModifiedDot)
                             .frame(width: 6, height: 6)
-                            .help("此设置已从默认值修改")
-                            .accessibilityLabel("已修改")
+                            .help(l10n.t("此设置已从默认值修改"))
+                            .accessibilityLabel(l10n.t("已修改"))
                     }
                 }
 
@@ -539,59 +607,80 @@ struct SettingsDivider: View {
 }
 
 private struct StreamingPlatformTabs: View {
+    let platforms: [StreamingPlatform]
     @Binding var selection: StreamingPlatform
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 3) {
-                ForEach(StreamingPlatform.allCases) { platform in
-                    tab(platform)
-                }
+        HStack(spacing: 10) {
+            ForEach(platforms) { platform in
+                tab(platform)
             }
-            .padding(.bottom, -1)
-            .zIndex(1)
-
-            Rectangle()
-                .fill(Color.appDivider)
-                .frame(height: 1)
         }
+        .padding(.top, 2)
     }
 
     private func tab(_ platform: StreamingPlatform) -> some View {
         let isSelected = selection == platform
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 10,
-            bottomLeadingRadius: 0,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: 10,
-            style: .continuous
-        )
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
         return Button {
-            withAnimation(.easeOut(duration: 0.15)) {
+            withAnimation(.easeOut(duration: 0.18)) {
                 selection = platform
             }
         } label: {
             Text(platform.title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                .foregroundStyle(isSelected ? Color.appTextPrimary : Color.appTextSecondary)
-                .padding(.horizontal, 22)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.9))
                 .frame(maxWidth: .infinity)
-                .frame(height: 34)
-                .glassEffect(isSelected ? .regular.interactive() : .identity, in: shape)
+                .frame(height: 40)
+                .background {
+                    ZStack {
+                        shape.fill(
+                            LinearGradient(
+                                colors: platform.gradientColors,
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        shape.fill(Color.black.opacity(isSelected ? 0 : 0.18))
+                    }
+                    .shadow(
+                        color: platform.accentColor.opacity(isSelected ? 0.5 : 0.16),
+                        radius: isSelected ? 14 : 5,
+                        y: isSelected ? 5 : 2
+                    )
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                .white.opacity(isSelected ? 0.55 : 0.24),
+                                .white.opacity(isSelected ? 0.10 : 0.04)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
+                }
+                .scaleEffect(isSelected ? 1 : 0.975)
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(platform.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 private struct QualityPicker: View {
     @Binding var selection: ConsoleQualityOption
+    var options: [ConsoleQualityOption] = ConsoleQualityOption.allCases
+    @Environment(\.localization) private var l10n
 
     var body: some View {
         Picker("", selection: $selection) {
-            ForEach(ConsoleQualityOption.allCases) { option in
-                Text(option.title).tag(option)
+            ForEach(options) { option in
+                Text(l10n.title(for: option)).tag(option)
             }
         }
         .labelsHidden()

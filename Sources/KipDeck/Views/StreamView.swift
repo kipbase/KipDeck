@@ -4,6 +4,7 @@ import SwiftUI
 
 struct StreamView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.localization) private var l10n
     let session: StreamSession
 
     @State private var showControls = true
@@ -22,7 +23,12 @@ struct StreamView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if !isShowingPicture {
-                connectingOverlay
+                StreamConnectingOverlay(
+                    consoleName: session.console.name,
+                    phase: session.phase,
+                    startupStage: session.startupStage,
+                    onCancel: { session.disconnect() }
+                )
             }
 
             if showStatistics, session.phase == .streaming {
@@ -138,7 +144,7 @@ struct StreamView: View {
                     )
             }
             .buttonStyle(.plain)
-            .help("手柄状态")
+            .help(l10n.t("手柄状态"))
             .popover(isPresented: $showControllers, arrowEdge: .bottom) {
                 controllersPopover
             }
@@ -158,12 +164,12 @@ struct StreamView: View {
                     )
             }
             .buttonStyle(.plain)
-            .help(showStatistics ? "隐藏统计信息" : "显示统计信息")
+            .help(showStatistics ? l10n.t("隐藏统计信息") : l10n.t("显示统计信息"))
 
             Button {
                 session.disconnect()
             } label: {
-                Text("断开串流")
+                Text(l10n.t("断开串流"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
@@ -185,15 +191,15 @@ struct StreamView: View {
 
     private var pictureMenu: some View {
         Menu {
-            Toggle("MetalFX 超分辨率", isOn: metalFXUpscalingBinding)
-            Toggle("HDR 色调映射", isOn: hdrToneMappingBinding)
+            Toggle(l10n.t("MetalFX 超分辨率"), isOn: metalFXUpscalingBinding)
+            Toggle(l10n.t("HDR 色调映射"), isOn: hdrToneMappingBinding)
                 .disabled(!isHDRDisplayAvailable)
-            Picker("锐化", selection: sharpeningLevelBinding) {
+            Picker(l10n.t("锐化"), selection: sharpeningLevelBinding) {
                 ForEach(SharpeningLevel.allCases) { level in
-                    Text(level.title).tag(level)
+                    Text(l10n.title(for: level)).tag(level)
                 }
             }
-            Toggle("帧生成（实验性）", isOn: frameGenerationBinding)
+            Toggle(l10n.t("帧生成（实验性）"), isOn: frameGenerationBinding)
                 .disabled(!FrameGenerationSupport.isSupported)
         } label: {
             Image(systemName: "sparkles.tv")
@@ -208,7 +214,7 @@ struct StreamView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("调整画面")
+        .help(l10n.t("调整画面"))
     }
 
     private var metalFXUpscalingBinding: Binding<Bool> {
@@ -253,11 +259,11 @@ struct StreamView: View {
 
     private var controllersPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("手柄")
+            Text(l10n.t("手柄"))
                 .font(.system(size: 13, weight: .semibold))
 
             if model.controllerHub.connectedControllers.isEmpty {
-                Text("未检测到手柄。连接 XBOX 手柄后会自动生效。")
+                Text(l10n.t("未检测到手柄。连接 XBOX 手柄后会自动生效。"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -269,7 +275,7 @@ struct StreamView: View {
                             .font(.system(size: 12, weight: .medium))
                             .lineLimit(1)
                         Spacer()
-                        Text("玩家 \(Int(controller.slot) + 1)")
+                        Text(l10n.f("玩家 %@", String(Int(controller.slot) + 1)))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         if let battery = controller.batteryLevel {
@@ -286,7 +292,7 @@ struct StreamView: View {
 
             HStack(spacing: 10) {
                 Toggle(
-                    "震动反馈",
+                    l10n.t("震动反馈"),
                     isOn: Binding(
                         get: { model.settings.rumbleEnabled },
                         set: { model.settings.rumbleEnabled = $0 }
@@ -298,7 +304,7 @@ struct StreamView: View {
 
                 Spacer(minLength: 8)
 
-                Button("查看键盘映射") {
+                Button(l10n.t("查看键盘映射")) {
                     showControllers = false
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(120))
@@ -312,59 +318,6 @@ struct StreamView: View {
         }
         .padding(14)
         .frame(width: 280)
-    }
-
-    // MARK: - Connecting overlay
-
-    private var connectingOverlay: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(.white)
-
-            Text(primaryStatusText)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white)
-
-            Text(secondaryStatusText)
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.6))
-                .multilineTextAlignment(.center)
-
-            Button {
-                session.disconnect()
-            } label: {
-                Text("取消")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 22)
-                    .frame(height: 34)
-                    .background(Capsule().fill(Color.white.opacity(0.12)))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
-        }
-        .padding(.horizontal, 40)
-        .padding(.vertical, 30)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.black.opacity(0.6))
-        )
-    }
-
-    private var primaryStatusText: String {
-        if session.phase == .streaming {
-            return "正在等待画面…"
-        }
-        return "正在连接 \(session.console.name)…"
-    }
-
-    private var secondaryStatusText: String {
-        if session.phase == .streaming {
-            return "码流已建立，正在等待第一帧画面"
-        }
-        return "\(session.phaseDescription)待机的主机会先自动唤醒，可能需要约 30 秒"
     }
 
     // MARK: - Controls visibility
