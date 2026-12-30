@@ -3,6 +3,62 @@ import Foundation
 import Darwin
 #endif
 
+private final class PSOneShotContinuation<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+
+    init(_ continuation: CheckedContinuation<T, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ value: T) {
+        lock.lock()
+        let continuation = continuation
+        self.continuation = nil
+        lock.unlock()
+        continuation?.resume(returning: value)
+    }
+}
+
+private final class PSOneShotThrowingContinuation<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+
+    init(_ continuation: CheckedContinuation<T, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(returning value: T) {
+        lock.lock()
+        let continuation = continuation
+        self.continuation = nil
+        lock.unlock()
+        continuation?.resume(returning: value)
+    }
+
+    func resume(throwing error: Error) {
+        lock.lock()
+        let continuation = continuation
+        self.continuation = nil
+        lock.unlock()
+        continuation?.resume(throwing: error)
+    }
+}
+
+private func holePunchLog(_ message: String) {
+    let line = "\(Date().timeIntervalSince1970) [holepunch] \(message)\n"
+    let url = URL(fileURLWithPath: "/tmp/kipdeck-holepunch.log")
+    if let data = line.data(using: .utf8) {
+        if let handle = try? FileHandle(forWritingTo: url) {
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+            try? handle.close()
+        } else {
+            try? data.write(to: url)
+        }
+    }
+}
+
 public enum PSHolePunchError: Error, LocalizedError, Equatable, Sendable {
     case invalidAccount
     case invalidDeviceID
@@ -227,10 +283,15 @@ final class PSHolePunchSession: @unchecked Sendable {
         clientLocalIP = PSNetworkAddress.localIPv4() ?? "10.0.2.15"
         wsFQDN = try await fetchWebSocketFQDN()
         try await openWebSocket()
+        holePunchLog("session create POST")
         try await httpCreateSession()
+        holePunchLog("session created \(sessionID), waiting for create notifications")
         try await waitForSessionCreated()
+        holePunchLog("create notifications done, starting session")
         try await httpStartSession()
+        holePunchLog("session started, waiting for console join/customData1")
         try await waitForSessionReady()
+        holePunchLog("session ready, punching holes")
         try await punchHoles()
 
         let fd = withStateLock {
@@ -250,15 +311,15 @@ final class PSHolePunchSession: @unchecked Sendable {
             "Accept-Language": "jp",
             "Content-Type": "application/json"
         ]
-        if let sessionID {
-            result["X-PSN-Session-Id"] = sessionID
-        }
+        _ = sessionID
         return result
     }
 
     private func perform(_ request: URLRequest) async throws -> (status: Int, data: Data) {
         do {
+            holePunchLog("HTTP \(request.httpMethod ?? "GET") \(request.url?.absoluteString ?? "")")
             let response = try await transport.send(request)
+            holePunchLog("HTTP \(response.statusCode) \(request.url?.path ?? "")")
             return (response.statusCode, response.data)
         } catch let error as PSHolePunchError {
             throw error
@@ -404,8 +465,9 @@ final class PSHolePunchSession: @unchecked Sendable {
         request.setValue("2.1", forHTTPHeaderField: "X-PSN-PROTOCOL-VERSION")
         request.setValue("false", forHTTPHeaderField: "X-PSN-RECONNECTION")
 
+        holePunchLog("opening WebSocket wss://\(wsFQDN)/np/pushNotification")
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForRequest = 60
         let session = URLSession(configuration: config)
         let task = session.webSocketTask(with: request)
         wsSession = session
@@ -415,14 +477,16 @@ final class PSHolePunchSession: @unchecked Sendable {
         // A ping completion proves the WebSocket handshake completed and fails
         // quickly when the server rejects authentication.
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let once = PSOneShotThrowingContinuation<Void>(continuation)
             task.sendPing { error in
                 if let error {
-                    continuation.resume(throwing: PSHolePunchError.network(error.localizedDescription))
+                    once.resume(throwing: PSHolePunchError.network(error.localizedDescription))
                 } else {
-                    continuation.resume(returning: ())
+                    once.resume(returning: ())
                 }
             }
         }
+        holePunchLog("WebSocket handshake/ping succeeded")
 
         receiveTask = Task { [weak self] in
             guard let self else { return }
@@ -437,6 +501,7 @@ final class PSHolePunchSession: @unchecked Sendable {
                     }
                     self.enqueueNotification(data)
                 } catch {
+                    holePunchLog("WebSocket receive error: \(error.localizedDescription)")
                     if !Task.isCancelled {
                         self.withStateLock {
                             self.wsClosedError = PSHolePunchError.network(error.localizedDescription)
@@ -451,22 +516,30 @@ final class PSHolePunchSession: @unchecked Sendable {
                 try? await Task.sleep(for: .seconds(5))
                 if Task.isCancelled { return }
                 let ok: Bool = await withCheckedContinuation { continuation in
-                    task.sendPing { error in continuation.resume(returning: error == nil) }
+                    let once = PSOneShotContinuation<Bool>(continuation)
+                    task.sendPing { error in once.resume(error == nil) }
                 }
-                if !ok { return }
+                if !ok {
+                    holePunchLog("WebSocket keepalive ping failed")
+                    return
+                }
             }
         }
     }
 
     private func enqueueNotification(_ data: Data) {
+        let preview = String(decoding: data.prefix(600), as: UTF8.self)
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let json = object as? [String: Any],
-              let type = json["dataType"] as? String else { return }
-        dispatchPrecondition(condition: .notOnQueue(.main))
+              let type = json["dataType"] as? String else {
+            holePunchLog("ignored WS frame (\(data.count) bytes): \(preview)")
+            return
+        }
+        holePunchLog("notification \(type): \(preview)")
         queue.append(type: type, json: json)
     }
 
-    private func waitForNotification(types: Set<String>, timeout: TimeInterval) async throws -> [String: Any] {
+    private func waitForNotification(types: Set<String>, timeout: TimeInterval, stage: String = "") async throws -> [String: Any] {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if let json = queue.pop(types: types) {
@@ -476,7 +549,7 @@ final class PSHolePunchSession: @unchecked Sendable {
             if let closed { throw closed }
             try await Task.sleep(for: .milliseconds(100))
         }
-        throw PSHolePunchError.timeout("等待 PSN 通知超时")
+        throw PSHolePunchError.timeout(stage.isEmpty ? "等待 PSN 通知超时" : "等待 PSN 通知超时（\(stage)）")
     }
 
     private func waitForSessionCreated() async throws {
@@ -488,7 +561,7 @@ final class PSHolePunchSession: @unchecked Sendable {
         while !(gotSession && gotMember) {
             let remaining = deadline.timeIntervalSinceNow
             guard remaining > 0 else { throw PSHolePunchError.timeout("等待 PSN 创建远程会话超时") }
-            let notif = try await waitForNotification(types: [sessionType, memberType], timeout: remaining)
+            let notif = try await waitForNotification(types: [sessionType, memberType], timeout: remaining, stage: "创建会话")
             switch notif["dataType"] as? String {
             case sessionType: gotSession = true
             case memberType: gotMember = true
@@ -504,7 +577,7 @@ final class PSHolePunchSession: @unchecked Sendable {
         while !(consoleJoined && !customData1.isEmpty) {
             let remaining = deadline.timeIntervalSinceNow
             guard remaining > 0 else { throw PSHolePunchError.timeout("等待主机加入远程会话超时") }
-            let notif = try await waitForNotification(types: [memberType, customType, "psn:sessionManager:sys:remotePlaySession:deleted"], timeout: remaining)
+            let notif = try await waitForNotification(types: [memberType, customType, "psn:sessionManager:sys:remotePlaySession:deleted"], timeout: remaining, stage: "等待主机加入")
             if (notif["dataType"] as? String) == "psn:sessionManager:sys:remotePlaySession:deleted" {
                 throw PSHolePunchError.cancelled
             }
@@ -535,7 +608,8 @@ final class PSHolePunchSession: @unchecked Sendable {
         while Date() < deadline {
             let notif = try await waitForNotification(
                 types: ["psn:sessionManager:sys:rps:sessionMessage:created"],
-                timeout: max(0.1, deadline.timeIntervalSinceNow)
+                timeout: max(0.1, deadline.timeIntervalSinceNow),
+                stage: "等待主机会话消息"
             )
             guard let raw = Self.pointer(notif, "body/data/sessionMessage/payload") as? String,
                   let message = try? Self.parseSessionMessage(raw) else { continue }
