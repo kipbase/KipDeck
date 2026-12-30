@@ -86,6 +86,8 @@ final class AppModel {
     var psStreamPlayback: PSStreamPlayback?
     var streamError: String?
 
+    @ObservationIgnored private var psHapticsOutput: DualSenseHapticsPlayer?
+
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var psSignInTask: Task<Void, Never>?
     @ObservationIgnored private var psPendingDeviceUniqueID: String?
@@ -1230,12 +1232,19 @@ final class AppModel {
                 forSixtyFPSGames: frameGenerationEnabled
             )
             do {
+                let hapticsOutput = DualSenseHapticsPlayer()
+                hapticsOutput.setEnabled(self.settings.rumbleEnabled)
+                self.psHapticsOutput?.stop()
+                self.psHapticsOutput = hapticsOutput
+                let audioDeviceUID = self.settings.playStationAudioOutputDeviceUID
                 let playback = try PSStreamPlayback(
                     console: console,
                     renderer: renderer,
                     quality: self.settings.playStationDefaultQuality,
                     videoCodec: videoCodec,
                     maxBitrateKbps: maxBitrateKbps,
+                    volume: Float(self.settings.playStationVolume),
+                    audioOutputDeviceUID: audioDeviceUID.isEmpty ? nil : audioDeviceUID,
                     onRumble: { [weak self] left, right in
                         Task { @MainActor [weak self] in
                             guard let self, self.settings.rumbleEnabled else { return }
@@ -1250,6 +1259,9 @@ final class AppModel {
                                 )
                             }
                         }
+                    },
+                    onRawHaptics: { [weak hapticsOutput] data in
+                        hapticsOutput?.receive(data) ?? false
                     },
                     onTriggerEffects: { [weak self] effects in
                         Task { @MainActor [weak self] in
@@ -1268,7 +1280,9 @@ final class AppModel {
                             )
                         }
                     }
-                ) { [weak self] error in
+                ) { [weak self, weak hapticsOutput] error in
+                    hapticsOutput?.stop()
+                    self?.psHapticsOutput = nil
                     self?.controllerHub.stopRumble()
                     self?.controllerHub.clearTriggerEffects()
                     self?.controllerHub.setExtendedInputEnabled(false)
@@ -1285,6 +1299,8 @@ final class AppModel {
                 self.psStreamPlayback = playback
                 playback.start()
             } catch {
+                self.psHapticsOutput?.stop()
+                self.psHapticsOutput = nil
                 self.psConsolesError = self.localization.f("无法开始串流：%@", Self.message(for: error, localization: self.localization))
             }
         }
@@ -1300,6 +1316,14 @@ final class AppModel {
 
     func dismissStreamError() {
         streamError = nil
+    }
+
+    /// Keeps PS raw haptics output in sync with the rumble feedback setting.
+    func setPlaybackRumbleEnabled(_ enabled: Bool) {
+        psHapticsOutput?.setEnabled(enabled)
+        if !enabled {
+            controllerHub.stopRumble()
+        }
     }
 
     // MARK: - Helpers

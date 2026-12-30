@@ -46,7 +46,7 @@ struct PSStreamStatisticsOverlay: View {
     }
 
     private var rows: [StatRow] {
-        [
+        var rows = [
             StatRow(label: l10n.t("分辨率"), value: resolutionText),
             StatRow(label: l10n.statsCodecLabel, value: statistics.codec ?? "—"),
             StatRow(label: l10n.t("帧率"), value: frameRateText),
@@ -55,6 +55,13 @@ struct PSStreamStatisticsOverlay: View {
             StatRow(label: l10n.t("显示"), value: durationText(displayLatencyMs)),
             StatRow(label: l10n.t("丢包率"), value: packetLossText),
         ]
+        if statistics.audioCodec != nil || statistics.audioSampleRate != nil {
+            rows.append(StatRow(label: l10n.t("音频"), value: audioFormatText))
+            rows.append(StatRow(label: l10n.t("音频码率"), value: audioBitrateText))
+            rows.append(StatRow(label: l10n.t("音频延迟"), value: durationText(statistics.audioLatencyMs)))
+            rows.append(StatRow(label: l10n.t("音频补偿"), value: audioConcealedText))
+        }
+        return rows
     }
 
     private var resolutionText: String {
@@ -80,6 +87,37 @@ struct PSStreamStatisticsOverlay: View {
     private var packetLossText: String {
         guard let loss = statistics.packetLossPercent else { return "—" }
         return String(format: "%.1f%%", loss)
+    }
+
+    private var audioFormatText: String {
+        var parts: [String] = []
+        if let codec = statistics.audioCodec, !codec.isEmpty {
+            parts.append(codec)
+        }
+        if let rate = statistics.audioSampleRate, rate > 0 {
+            if rate % 1000 == 0 {
+                parts.append("\(rate / 1000) kHz")
+            } else {
+                parts.append(String(format: "%.1f kHz", Double(rate) / 1000))
+            }
+        }
+        if let channels = statistics.audioChannels, channels > 0 {
+            parts.append("\(channels) ch")
+        }
+        return parts.isEmpty ? "—" : parts.joined(separator: " · ")
+    }
+
+    private var audioBitrateText: String {
+        guard let bitrate = statistics.audioBitrateMbps else { return "—" }
+        if bitrate < 1 {
+            return String(format: "%.0f kbps", bitrate * 1000)
+        }
+        return String(format: "%.2f Mbps", bitrate)
+    }
+
+    private var audioConcealedText: String {
+        guard let concealed = statistics.audioConcealedFrames else { return "—" }
+        return l10n.f("%@ 帧", String(concealed))
     }
 
     private func durationText(_ milliseconds: Double?) -> String {

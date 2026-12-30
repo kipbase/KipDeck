@@ -139,16 +139,31 @@ private final class PSRendererVideoSink: PSVideoFrameSink, @unchecked Sendable {
 private final class PSHapticsRumbleProcessor: PSHapticsFrameSink, @unchecked Sendable {
     private let lock = NSLock()
     private let onRumble: @Sendable (Float, Float) -> Void
+    private let onRawHaptics: @Sendable (Data) -> Bool
     private var sumLeft = 0.0
     private var sumRight = 0.0
     private var pairCount = 0
     private var lastEmitTime: CFTimeInterval = 0
 
-    init(onRumble: @escaping @Sendable (Float, Float) -> Void) {
+    init(
+        onRumble: @escaping @Sendable (Float, Float) -> Void,
+        onRawHaptics: @escaping @Sendable (Data) -> Bool = { _ in false }
+    ) {
         self.onRumble = onRumble
+        self.onRawHaptics = onRawHaptics
     }
 
     func receive(_ frame: PSHapticsFrame) {
+        // Prefer raw DualSense haptics PCM when the wired controller's USB audio
+        // interface is available; otherwise fall back to motor rumble.
+        if onRawHaptics(frame.data) {
+            lock.withLock {
+                sumLeft = 0
+                sumRight = 0
+                pairCount = 0
+            }
+            return
+        }
         let byteCount = frame.data.count
         let pairs = byteCount / 4
         guard pairs > 0 else { return }
@@ -275,7 +290,10 @@ final class PSStreamPlayback {
         quality: ConsoleQualityOption = .automatic,
         videoCodec: PSVideoCodec = .h264,
         maxBitrateKbps: UInt32 = 15_000,
+        volume: Float = 1,
+        audioOutputDeviceUID: String? = nil,
         onRumble: @escaping @Sendable (Float, Float) -> Void = { _, _ in },
+        onRawHaptics: @escaping @Sendable (Data) -> Bool = { _ in false },
         onTriggerEffects: @escaping @Sendable (PSTriggerEffects) -> Void = { _ in },
         onEnd: @escaping (String?) -> Void
     ) throws {
@@ -290,7 +308,12 @@ final class PSStreamPlayback {
             videoCodec: videoCodec,
             maxBitrateKbps: maxBitrateKbps
         )
-        self.hapticsProcessor = PSHapticsRumbleProcessor(onRumble: onRumble)
+        self.hapticsProcessor = PSHapticsRumbleProcessor(
+            onRumble: onRumble,
+            onRawHaptics: onRawHaptics
+        )
+        audioPlayer.setVolume(volume)
+        audioPlayer.setOutputDevice(uid: audioOutputDeviceUID)
         renderer.notifyFirstFrame { [weak self] in
             Task { @MainActor in
                 self?.hasFirstFrame = true
@@ -385,7 +408,8 @@ final class PSStreamPlayback {
     }
 
     private func updateStats(from session: PSStreamSession) {
-        let currentStatistics = session.statistics
+        var currentStatistics = session.statistics
+        currentStatistics.audioLatencyMs = audioPlayer.audioLatencyMs
         if currentStatistics != statistics {
             statistics = currentStatistics
         }
@@ -565,6 +589,14 @@ final class PSStreamPlayback {
     nonisolated func receiveGamepad(slot: UInt8, state: GamepadState?) {
         guard slot == 0 else { return }
         sessionSlot.send(state?.psControllerState() ?? .neutral)
+    }
+
+    func setVolume(_ volume: Double) {
+        audioPlayer.setVolume(Float(volume))
+    }
+
+    func setAudioOutputDevice(uid: String?) {
+        audioPlayer.setOutputDevice(uid: uid)
     }
 
     func setHDRDisplayAvailable(_ available: Bool, using settings: SettingsStore) {

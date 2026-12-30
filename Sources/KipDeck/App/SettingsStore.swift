@@ -196,6 +196,16 @@ final class SettingsStore {
         didSet { defaults.set(playStationHDRToneMappingEnabled, forKey: Keys.playStationHDRToneMapping) }
     }
 
+    /// PlayStation stream playback volume in 0...1.
+    var playStationVolume: Double {
+        didSet { defaults.set(playStationVolume, forKey: Keys.playStationVolume) }
+    }
+
+    /// Preferred CoreAudio output device UID for PlayStation streams; empty means system default.
+    var playStationAudioOutputDeviceUID: String {
+        didSet { defaults.set(playStationAudioOutputDeviceUID, forKey: Keys.playStationAudioOutputDeviceUID) }
+    }
+
     /// Resolves the codec/HDR combination requested from the PS5 LaunchSpec.
     var resolvedPlayStationVideoCodec: PSVideoCodec {
         let codec = playStationCodecPreference.resolvedCodec
@@ -284,6 +294,8 @@ final class SettingsStore {
     static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .mbps30
     static let defaultPlayStationHDR = false
     static let defaultPlayStationHDRToneMapping = false
+    static let defaultPlayStationVolume = 1.0
+    static let defaultPlayStationAudioOutputDeviceUID = ""
     static let defaultRumble = true
     static let defaultKeyboardMappingEnabled = true
     static let defaultKeyboardKeyBindings = [KeyboardKeyBinding].kipDeckDefaults
@@ -365,6 +377,8 @@ final class SettingsStore {
         static let playStationMaxBitrate = "settings.playStation.maxBitrate"
         static let playStationHDREnabled = "settings.playStation.hdr"
         static let playStationHDRToneMapping = "settings.playStation.hdrToneMapping"
+        static let playStationVolume = "settings.playStation.volume"
+        static let playStationAudioOutputDeviceUID = "settings.playStation.audioOutputDeviceUID"
         static let metalFXUpscaling = "settings.metalFXUpscaling"
         static let frameGeneration = "settings.frameGeneration"
         static let xboxPowerOnWhenStreaming = "settings.xbox.powerOnWhenStreaming"
@@ -392,6 +406,8 @@ final class SettingsStore {
             Keys.playStationMaxBitrate: Self.defaultPlayStationMaxBitrate.rawValue,
             Keys.playStationHDREnabled: Self.defaultPlayStationHDR,
             Keys.playStationHDRToneMapping: Self.defaultPlayStationHDRToneMapping,
+            Keys.playStationVolume: Self.defaultPlayStationVolume,
+            Keys.playStationAudioOutputDeviceUID: Self.defaultPlayStationAudioOutputDeviceUID,
             Keys.metalFXUpscaling: Self.defaultMetalFXUpscaling,
             Keys.frameGeneration: Self.defaultFrameGeneration,
             Keys.xboxPowerOnWhenStreaming: Self.defaultXboxPowerOnWhenStreaming,
@@ -427,6 +443,8 @@ final class SettingsStore {
             ?? .automatic
         playStationHDREnabled = defaults.bool(forKey: Keys.playStationHDREnabled)
         playStationHDRToneMappingEnabled = defaults.bool(forKey: Keys.playStationHDRToneMapping)
+        playStationVolume = min(1, max(0, defaults.double(forKey: Keys.playStationVolume)))
+        playStationAudioOutputDeviceUID = defaults.string(forKey: Keys.playStationAudioOutputDeviceUID) ?? ""
         metalFXUpscalingEnabled = defaults.bool(forKey: Keys.metalFXUpscaling)
         frameGenerationEnabled = defaults.bool(forKey: Keys.frameGeneration)
         xboxPowerOnWhenStreaming = defaults.bool(forKey: Keys.xboxPowerOnWhenStreaming)

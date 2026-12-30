@@ -12,6 +12,8 @@ struct PSStreamView: View {
     @State private var hideControlsTask: Task<Void, Never>?
     @State private var showStatistics = false
     @State private var showControllers = false
+    @State private var showAudio = false
+    @State private var audioDevices: [AudioOutputDevice] = []
     @State private var streamWindow: NSWindow?
     @State private var isHDRDisplayAvailable = false
 
@@ -121,6 +123,14 @@ struct PSStreamView: View {
                 revealControls()
             }
         }
+        .onChange(of: showAudio) { _, isPresented in
+            if isPresented {
+                hideControlsTask?.cancel()
+                showControls = true
+            } else {
+                revealControls()
+            }
+        }
         .animation(.easeOut(duration: 0.18), value: showControls)
         .animation(.easeOut(duration: 0.15), value: showStatistics)
     }
@@ -167,6 +177,25 @@ struct PSStreamView: View {
             }
 
             pictureMenu
+
+            Button {
+                audioDevices = AudioOutputDevices.all()
+                showAudio.toggle()
+            } label: {
+                Image(systemName: model.settings.playStationVolume <= 0.001 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(showAudio ? 1 : 0.92))
+                    .frame(width: 36, height: 30)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color.white.opacity(showAudio ? 0.24 : 0.13))
+                    )
+            }
+            .buttonStyle(.plain)
+            .help(l10n.t("音频设置"))
+            .popover(isPresented: $showAudio, arrowEdge: .bottom) {
+                audioPopover
+            }
 
             Button {
                 showStatistics.toggle()
@@ -278,6 +307,75 @@ struct PSStreamView: View {
         )
     }
 
+    private var volumeBinding: Binding<Double> {
+        Binding(
+            get: { model.settings.playStationVolume },
+            set: { newValue in
+                model.settings.playStationVolume = newValue
+                playback.setVolume(newValue)
+            }
+        )
+    }
+
+    private var audioOutputDeviceBinding: Binding<String> {
+        Binding(
+            get: { model.settings.playStationAudioOutputDeviceUID },
+            set: { newValue in
+                model.settings.playStationAudioOutputDeviceUID = newValue
+                playback.setAudioOutputDevice(uid: newValue.isEmpty ? nil : newValue)
+            }
+        )
+    }
+
+    private var audioPopoverDevices: [AudioOutputDevice] {
+        let selectedUID = model.settings.playStationAudioOutputDeviceUID
+        if !selectedUID.isEmpty, !audioDevices.contains(where: { $0.uid == selectedUID }) {
+            return audioDevices + [AudioOutputDevice(id: 0, uid: selectedUID, name: l10n.t("不可用的音频设备"))]
+        }
+        return audioDevices
+    }
+
+    private var audioPopover: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(l10n.t("音频"))
+                .font(.system(size: 13, weight: .semibold))
+
+            HStack(spacing: 8) {
+                Image(systemName: model.settings.playStationVolume <= 0.001 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 16)
+
+                Slider(value: volumeBinding, in: 0...1)
+                    .controlSize(.small)
+
+                Text("\(Int((model.settings.playStationVolume * 100).rounded()))%")
+                    .font(.system(size: 11))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 38, alignment: .trailing)
+            }
+
+            Divider()
+
+            Text(l10n.t("音频输出"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+
+            Picker(l10n.t("音频输出"), selection: audioOutputDeviceBinding) {
+                Text(l10n.t("系统默认")).tag("")
+                ForEach(audioPopoverDevices) { device in
+                    Text(device.name).tag(device.uid)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+        }
+        .padding(14)
+        .frame(width: 280)
+        .onAppear { audioDevices = AudioOutputDevices.all() }
+    }
+
     private var controllersPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(l10n.t("手柄"))
@@ -315,7 +413,10 @@ struct PSStreamView: View {
                 l10n.t("震动反馈"),
                 isOn: Binding(
                     get: { model.settings.rumbleEnabled },
-                    set: { model.settings.rumbleEnabled = $0 }
+                    set: { newValue in
+                        model.settings.rumbleEnabled = newValue
+                        model.setPlaybackRumbleEnabled(newValue)
+                    }
                 )
             )
             .toggleStyle(.switch)
@@ -336,7 +437,7 @@ struct PSStreamView: View {
         hideControlsTask?.cancel()
         hideControlsTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(3.5))
-            guard !Task.isCancelled, !showControllers else { return }
+            guard !Task.isCancelled, !showControllers, !showAudio else { return }
             showControls = false
         }
     }

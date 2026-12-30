@@ -591,8 +591,9 @@ struct SettingsView: View {
                         .font(.system(size: 13))
                         .foregroundStyle(Color.appTextPrimary)
 
-                    Text(l10n.t("当前版本仅支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），暂不支持 XBOX Cloud Gaming（xCloud）与 PlayStation 串流。"))
+                    Text(l10n.t("当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；暂不支持 XBOX Cloud Gaming（xCloud）、PSN 远程串流与 PS4 串流。"))
                     Text(l10n.t("串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。"))
+                    Text(l10n.t("PlayStation Remote Play 由纯 Swift 实现的 PSKit 提供，参考了 Chiaki-ng 的协议细节（不包含其 C 核心）。"))
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(Color.appTextSecondary)

@@ -1,4 +1,5 @@
 import AVFAudio
+import CoreAudio
 import Foundation
 import PSKit
 
@@ -15,6 +16,8 @@ final class PSAudioPlayer: PSAudioFrameSink, @unchecked Sendable {
     private var active = true
     private var hasLatency = false
     private var smoothedLatency = 0.0
+    private var volume: Float = 1
+    private var outputDeviceUID: String?
 
     private var engine: AVAudioEngine?
     private var node: AVAudioPlayerNode?
@@ -28,6 +31,43 @@ final class PSAudioPlayer: PSAudioFrameSink, @unchecked Sendable {
 
     func start() {
         stateLock.withLock { active = true }
+    }
+
+    /// Sets the stream volume in 0...1 and applies it to the output mixer.
+    func setVolume(_ value: Float) {
+        let clamped = min(1, max(0, value))
+        stateLock.withLock { volume = clamped }
+        queue.async { [weak self] in
+            guard let self else { return }
+            let current = self.stateLock.withLock { self.volume }
+            self.engine?.mainMixerNode.outputVolume = current
+        }
+    }
+
+    /// Selects a CoreAudio output device by UID; nil selects the system default.
+    func setOutputDevice(uid: String?) {
+        let normalized = uid?.isEmpty == true ? nil : uid
+        let changed = stateLock.withLock { () -> Bool in
+            guard outputDeviceUID != normalized else { return false }
+            outputDeviceUID = normalized
+            return true
+        }
+        guard changed else { return }
+        queue.async { [weak self] in
+            guard let self, let format = self.format else { return }
+            let sampleRate = format.sampleRate
+            let channels = Int(format.channelCount)
+            self.cleanup()
+            _ = self.rebuild(sampleRate: sampleRate, channels: channels)
+        }
+    }
+
+    /// Current smoothed audio output latency in milliseconds, when playing.
+    var audioLatencyMs: Double? {
+        stateLock.withLock {
+            guard active, hasLatency else { return nil }
+            return smoothedLatency * 1000
+        }
     }
 
     func receive(_ frame: PSAudioFrame) {
@@ -152,9 +192,28 @@ final class PSAudioPlayer: PSAudioFrameSink, @unchecked Sendable {
             interleaved: false
         ) else { return false }
         let newEngine = AVAudioEngine()
+        let selectedUID = stateLock.withLock { outputDeviceUID }
+        if let selectedUID,
+           let deviceID = AudioOutputDevices.deviceID(forUID: selectedUID),
+           let audioUnit = newEngine.outputNode.audioUnit
+        {
+            var currentDevice = deviceID
+            let status = AudioUnitSetProperty(
+                audioUnit,
+                kAudioOutputUnitProperty_CurrentDevice,
+                kAudioUnitScope_Global,
+                0,
+                &currentDevice,
+                UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+            if status != noErr {
+                print("[KipDeck] PS audio output device selection failed (status \(status))")
+            }
+        }
         let newNode = AVAudioPlayerNode()
         newEngine.attach(newNode)
         newEngine.connect(newNode, to: newEngine.mainMixerNode, format: newFormat)
+        newEngine.mainMixerNode.outputVolume = stateLock.withLock { volume }
         newEngine.prepare()
         do {
             try newEngine.start()

@@ -210,8 +210,9 @@ struct AppLocalization: Equatable, Sendable {
         // MARK: About
         "版本 %@": "Version %@",
         "非官方 XBOX 串流客户端，与 Microsoft、XBOX 无关。": "An unofficial XBOX streaming client. Not affiliated with Microsoft or XBOX.",
-        "当前版本仅支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），暂不支持 XBOX Cloud Gaming（xCloud）与 PlayStation 串流。": "This version only supports streaming XBOX consoles under the same Microsoft account (xHome). XBOX Cloud Gaming (xCloud) and PlayStation streaming are not supported yet.",
+        "当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；暂不支持 XBOX Cloud Gaming（xCloud）、PSN 远程串流与 PS4 串流。": "This version supports XBOX console streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play on the local network. XBOX Cloud Gaming (xCloud), PSN remote streaming, and PS4 streaming are not supported yet.",
         "串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。": "Streaming protocol and WebRTC transport are based on Starfold's XboxKit and StreamKit (MIT License) and LiveKit WebRTC.",
+        "PlayStation Remote Play 由纯 Swift 实现的 PSKit 提供，参考了 Chiaki-ng 的协议细节（不包含其 C 核心）。": "PlayStation Remote Play is implemented in pure Swift by PSKit, using protocol details from Chiaki-ng without its C core.",
 
         // MARK: Consoles
         "刷新主机列表": "Refresh console list",
@@ -284,7 +285,6 @@ struct AppLocalization: Equatable, Sendable {
         "重新连接": "Reconnect",
         "退出串流": "Exit Stream",
         "未检测到手柄。连接手柄到 Mac 后会自动生效。": "No controller detected. Connect a controller to your Mac and it will work automatically.",
-        "主机扫描已完成，PlayStation 串流连接还在接入中。": "Console discovery is complete. PlayStation streaming is still being integrated.",
 
         // MARK: Login
         "连接你的 XBOX": "Connect Your XBOX",
@@ -341,6 +341,11 @@ struct AppLocalization: Equatable, Sendable {
         "抖动缓冲": "Jitter Buffer",
         "显示": "Display",
         "丢包率": "Packet Loss",
+        "音频": "Audio",
+        "音频码率": "Audio Bitrate",
+        "音频延迟": "Audio Latency",
+        "音频补偿": "Concealed Frames",
+        "%@ 帧": "%@ frames",
         "≈ %@ 毫秒": "≈ %@ ms",
         "%@ 毫秒": "%@ ms",
         "%@ · 自动": "%@ · Auto",
@@ -354,6 +359,10 @@ struct AppLocalization: Equatable, Sendable {
         "手柄状态": "Controller Status",
         "隐藏统计信息": "Hide Statistics",
         "显示统计信息": "Show Statistics",
+        "音频设置": "Audio Settings",
+        "音频输出": "Audio Output",
+        "系统默认": "System Default",
+        "不可用的音频设备": "Unavailable Audio Device",
         "断开串流": "Disconnect",
         "调整画面": "Adjust Picture",
         "未检测到手柄。连接 XBOX 手柄后会自动生效。": "No controllers detected. Connect an XBOX controller and it will work automatically.",
