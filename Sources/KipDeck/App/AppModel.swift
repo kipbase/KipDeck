@@ -91,6 +91,7 @@ final class AppModel {
     var streamError: String?
 
     @ObservationIgnored private var psHapticsOutput: DualSenseHapticsPlayer?
+    @ObservationIgnored private var streamWindowController: StreamWindowController?
 
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var psSignInTask: Task<Void, Never>?
@@ -921,6 +922,7 @@ final class AppModel {
         streamSession = nil
         psStreamPlayback?.disconnect()
         psStreamPlayback = nil
+        closeStreamWindow()
         clearReconnectCooldowns()
         self.account = nil
         gamertag = ""
@@ -1130,7 +1132,7 @@ final class AppModel {
 
     func startStream(_ console: Console) {
         guard !coolingDownXboxConsoleIDs.contains(console.id) else { return }
-        guard let account, startingConsoleID == nil, streamSession == nil else { return }
+        guard let account, startingConsoleID == nil, streamSession == nil, psStreamPlayback == nil else { return }
 
         startingConsoleID = console.id
 
@@ -1206,6 +1208,7 @@ final class AppModel {
                 )
 
                 self.streamSession = session
+                self.presentStreamWindow(title: console.name)
                 session.start()
             } catch XboxAccountError.signInRequired {
                 self.handleSignInExpired()
@@ -1332,6 +1335,7 @@ final class AppModel {
                     self?.controllerHub.setExtendedInputEnabled(false)
                     self?.controllerHub.gamepadRouter.setDestination(nil)
                     self?.psStreamPlayback = nil
+                    self?.closeStreamWindow()
                     self?.beginReconnectCooldown(playStationConsoleID: console.id)
                     if let error {
                         self?.streamError = self?.localization.t(error) ?? error
@@ -1342,6 +1346,7 @@ final class AppModel {
                     playback?.receiveGamepad(slot: slot, state: state)
                 }
                 self.psStreamPlayback = playback
+                self.presentStreamWindow(title: console.name)
                 playback.start()
             } catch {
                 self.psHapticsOutput?.stop()
@@ -1353,11 +1358,59 @@ final class AppModel {
 
     private func streamDidEnd(_ reason: StreamEndReason, consoleID: String) {
         streamSession = nil
+        closeStreamWindow()
         beginReconnectCooldown(xboxConsoleID: consoleID)
 
         if case .failed(let message) = reason {
             streamError = message
         }
+    }
+
+    var hasActiveStream: Bool {
+        streamSession != nil || psStreamPlayback != nil
+    }
+
+    func isXboxConsoleStreaming(_ id: String) -> Bool {
+        streamSession?.console.id == id
+    }
+
+    func isPlayStationConsoleStreaming(_ id: String) -> Bool {
+        psStreamPlayback?.console.id == id
+    }
+
+    func focusStreamWindow() {
+        streamWindowController?.show()
+    }
+
+    /// Called when the user closes the stream window directly.
+    func disconnectActiveStreamFromWindow() {
+        if let streamSession {
+            streamSession.disconnect()
+        } else if let psStreamPlayback {
+            psStreamPlayback.disconnect()
+        }
+    }
+
+    func streamWindowDidClose(_ controller: StreamWindowController) {
+        guard streamWindowController === controller else { return }
+        streamWindowController = nil
+    }
+
+    private func presentStreamWindow(title: String) {
+        if let controller = streamWindowController {
+            controller.updateTitle(title)
+            controller.show()
+            return
+        }
+        let controller = StreamWindowController(model: self, title: title)
+        streamWindowController = controller
+        controller.show()
+    }
+
+    private func closeStreamWindow() {
+        guard let controller = streamWindowController else { return }
+        streamWindowController = nil
+        controller.close()
     }
 
     func isXboxConsoleCoolingDown(_ id: String) -> Bool {
@@ -1416,6 +1469,7 @@ final class AppModel {
     private func handleSignInExpired() {
         streamSession?.disconnect()
         streamSession = nil
+        closeStreamWindow()
         account = nil
         gamertag = ""
         avatarURL = nil

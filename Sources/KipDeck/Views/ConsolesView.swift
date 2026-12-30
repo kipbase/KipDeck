@@ -118,8 +118,20 @@ struct ConsoleCard: View {
         model.isXboxConsoleCoolingDown(console.id)
     }
 
+    private var isStreaming: Bool {
+        model.isXboxConsoleStreaming(console.id)
+    }
+
+    private var isOtherStreamActive: Bool {
+        model.hasActiveStream && !isStreaming
+    }
+
     private var isOtherStarting: Bool {
         model.startingConsoleID != nil && !isStarting
+    }
+
+    private var isBlockedByOtherConsole: Bool {
+        isOtherStreamActive || isOtherStarting
     }
 
     var body: some View {
@@ -143,7 +155,11 @@ struct ConsoleCard: View {
                 .padding(.top, 9)
 
             Button {
-                model.startStream(console)
+                if isStreaming {
+                    model.focusStreamWindow()
+                } else {
+                    model.startStream(console)
+                }
             } label: {
                 HStack(spacing: 8) {
                     if isStarting || isCoolingDown {
@@ -159,8 +175,8 @@ struct ConsoleCard: View {
                 .frame(height: 38)
             }
             .buttonStyle(ProminentGreenButtonStyle())
-            .disabled(isCoolingDown || isStarting || model.startingConsoleID != nil)
-            .opacity(isCoolingDown ? 0.72 : (isOtherStarting ? 0.5 : 1))
+            .disabled(isCoolingDown || isStarting || isOtherStarting || isOtherStreamActive)
+            .opacity(isCoolingDown ? 0.72 : (isBlockedByOtherConsole ? 0.5 : 1))
             .padding(.top, 16)
 
             Button {
@@ -191,6 +207,7 @@ struct ConsoleCard: View {
     }
 
     private var buttonTitle: String {
+        if isStreaming { return l10n.t("回到串流窗口") }
         if isCoolingDown { return l10n.t("正在结束会话…") }
         guard isStarting else { return l10n.t("开始串流") }
         return console.powerState == .on ? l10n.t("正在连接…") : l10n.t("正在唤醒并连接…")
@@ -216,7 +233,24 @@ struct PSConsoleCard: View {
         model.isPlayStationConsoleCoolingDown(console.id)
     }
 
+    private var isStreaming: Bool {
+        model.isPlayStationConsoleStreaming(console.id)
+    }
+
+    private var isOtherStreamActive: Bool {
+        model.hasActiveStream && !isStreaming
+    }
+
+    private var isOtherStarting: Bool {
+        model.startingConsoleID != nil && model.startingConsoleID != console.id
+    }
+
+    private var isBlockedByOtherConsole: Bool {
+        isOtherStreamActive || isOtherStarting
+    }
+
     private var buttonTitle: String {
+        if isStreaming { return l10n.t("回到串流窗口") }
         if isCoolingDown { return l10n.t("正在结束会话…") }
         return model.startingConsoleID == console.id ? l10n.t("正在唤醒…") : l10n.t("开始串流")
     }
@@ -280,7 +314,11 @@ struct PSConsoleCard: View {
                 .padding(.top, 9)
 
             Button {
-                model.startPlayStationStream(console)
+                if isStreaming {
+                    model.focusStreamWindow()
+                } else {
+                    model.startPlayStationStream(console)
+                }
             } label: {
                 HStack(spacing: 7) {
                     if model.startingConsoleID == console.id || isCoolingDown {
@@ -305,8 +343,8 @@ struct PSConsoleCard: View {
                     }
             }
             .buttonStyle(.plain)
-            .disabled(isCoolingDown || model.startingConsoleID == console.id)
-            .opacity(isCoolingDown ? 0.72 : 1)
+            .disabled(isCoolingDown || model.startingConsoleID != nil || isOtherStreamActive)
+            .opacity(isCoolingDown ? 0.72 : (isBlockedByOtherConsole ? 0.5 : 1))
             .padding(.top, 16)
 
             Button {

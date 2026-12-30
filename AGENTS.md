@@ -48,6 +48,7 @@ open --env KIPDECK_MOCK_UI=1 --env KIPDECK_MOCK_PAGE=settings-general \
 ## 窗口与布局（踩过的坑）
 
 - **绝对不要设置 `window.contentAspectRatio` 或 `window.aspectRatio`**（哪怕是 `.zero`）：在 macOS 26 上会导致窗口无法拖动缩放。主窗口最小 1000×660，串流窗口最小 960×540，可自由缩放。
+- 开始串流时打开独立 AppKit `NSWindow`（`StreamWindowController` + `StreamWindowView`），主窗口保留主机列表；保持单路会话，关闭串流窗口即断开当前串流。
 - 主窗口侧栏固定宽 226；设置条目宽度随窗口伸缩，不要再加 `maxWidth: 760` 之类的限制。
 - 主机列表为 `LazyVGrid` 自适应列（最小 272、最大 320、间距 16），卡片内图片高 172。
 
