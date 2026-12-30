@@ -555,12 +555,6 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.appTextSecondary)
                                     .monospacedDigit()
                             }
-                            Button(l10n.t("测试振动")) {
-                                model.controllerHub.testRumble(slot: controller.slot)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .font(.system(size: 12))
                         }
                         .padding(.vertical, 2)
                     }
