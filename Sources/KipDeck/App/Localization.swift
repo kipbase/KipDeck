@@ -218,6 +218,14 @@ struct AppLocalization: Equatable, Sendable {
         "当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；不支持 PS4（含 PS4 Pro）、XBOX Cloud Gaming（xCloud）与 PSN 远程串流。": "This version supports XBOX console streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play on the local network. PS4 (including PS4 Pro) streaming, XBOX Cloud Gaming (xCloud), and PSN remote streaming are not supported.",
         "串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。": "Streaming protocol and WebRTC transport are based on Starfold's XboxKit and StreamKit (MIT License) and LiveKit WebRTC.",
         "PlayStation Remote Play 由纯 Swift 实现的 PSKit 提供，参考了 Chiaki-ng 的协议细节（不包含其 C 核心）。": "PlayStation Remote Play is implemented in pure Swift by PSKit, using protocol details from Chiaki-ng without its C core.",
+        "诊断日志": "Diagnostic Logs",
+        "导出应用版本、系统环境、脱敏设置摘要和最近串流日志。账号、Token、配对密钥、IP、MAC 与主机名称会被移除或替换。": "Export the app version, system environment, a sanitized settings summary, and recent streaming logs. Accounts, tokens, pairing keys, IP/MAC addresses, and console names are removed or replaced.",
+        "导出脱敏诊断日志…": "Export Sanitized Diagnostic Logs…",
+        "导出脱敏诊断日志": "Export Sanitized Diagnostic Logs",
+        "导出": "Export",
+        "在 Finder 中显示": "Show in Finder",
+        "已导出：%@": "Exported: %@",
+        "导出失败：%@": "Export failed: %@",
 
         // MARK: Consoles
         "刷新主机列表": "Refresh console list",

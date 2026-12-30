@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general
@@ -28,6 +29,8 @@ struct SettingsView: View {
     @State private var isShowingResetConfirmation = false
     @State private var isShowingKeyboardMapping = false
     @State private var hasHDRDisplay = HDRDisplaySupport.anyScreenSupportsHDR
+    @State private var exportedDiagnosticURL: URL?
+    @State private var diagnosticExportError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -599,6 +602,91 @@ struct SettingsView: View {
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            SettingsCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(l10n.t("诊断日志"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.appTextPrimary)
+
+                    Text(l10n.t("导出应用版本、系统环境、脱敏设置摘要和最近串流日志。账号、Token、配对密钥、IP、MAC 与主机名称会被移除或替换。"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 12) {
+                        Button {
+                            exportDiagnosticLogs()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "square.and.arrow.up")
+                                Text(l10n.t("导出脱敏诊断日志…"))
+                            }
+                            .font(.system(size: 13, weight: .medium))
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.regular)
+
+                        if let exportedDiagnosticURL {
+                            Button {
+                                NSWorkspace.shared.activateFileViewerSelecting([exportedDiagnosticURL])
+                            } label: {
+                                Text(l10n.t("在 Finder 中显示"))
+                                    .font(.system(size: 13, weight: .medium))
+                            }
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.regular)
+                        }
+                    }
+
+                    if let exportedDiagnosticURL {
+                        Label(
+                            l10n.f("已导出：%@", exportedDiagnosticURL.lastPathComponent),
+                            systemImage: "checkmark.circle.fill"
+                        )
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appTextSecondary)
+                    } else if let diagnosticExportError {
+                        Label(diagnosticExportError, systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appErrorText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func exportDiagnosticLogs() {
+        let panel = NSSavePanel()
+        panel.title = l10n.t("导出脱敏诊断日志")
+        panel.prompt = l10n.t("导出")
+        panel.nameFieldStringValue = DiagnosticLogExporter.defaultFileName()
+        panel.allowedContentTypes = [.plainText]
+        panel.canCreateDirectories = true
+
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url else { return }
+            Task { @MainActor in
+                do {
+                    try DiagnosticLogExporter.writeReport(to: url, model: model)
+                    exportedDiagnosticURL = url
+                    diagnosticExportError = nil
+                } catch {
+                    exportedDiagnosticURL = nil
+                    diagnosticExportError = l10n.f("导出失败：%@", error.localizedDescription)
+                }
+            }
+        }
+
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
         }
     }
 }

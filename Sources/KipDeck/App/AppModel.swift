@@ -245,6 +245,7 @@ final class AppModel {
     // MARK: - Launch
 
     func bootstrap() async {
+        DiagnosticLog.log("bootstrap start version=\(AppConfig.version)")
         #if DEBUG
         if ProcessInfo.processInfo.environment["KIPDECK_MOCK_UI"] == "1" {
             if ProcessInfo.processInfo.environment["KIPDECK_MOCK_SIGNED_OUT"] == "1" {
@@ -963,10 +964,14 @@ final class AppModel {
             }
 
             consoles = list
+            DiagnosticLog.log("xbox consoles loaded count=\(list.count)")
         } catch XboxAccountError.signInRequired {
+            DiagnosticLog.log("xbox consoles load failed: sign-in required")
             handleSignInExpired()
         } catch {
-            consolesError = Self.message(for: error, localization: localization)
+            let message = Self.message(for: error, localization: localization)
+            consolesError = message
+            DiagnosticLog.log("xbox consoles load failed: \(message)")
         }
     }
 
@@ -1048,11 +1053,14 @@ final class AppModel {
                 if lhs.name != rhs.name { return lhs.name < rhs.name }
                 return lhs.id < rhs.id
             }
+            DiagnosticLog.log("playstation consoles loaded count=\(psConsoles.count)")
         } catch {
-            psConsolesError = localization.f(
+            let message = localization.f(
                 "扫描 PlayStation 主机失败：%@",
                 Self.message(for: error, localization: localization)
             )
+            psConsolesError = message
+            DiagnosticLog.log("playstation consoles load failed: \(message)")
         }
     }
 
@@ -1181,6 +1189,11 @@ final class AppModel {
                     touchCapabilities: nil,
                     idleKeepAliveLimit: nil
                 )
+                DiagnosticLog.log(
+                    "xbox stream starting model=\(console.consoleType) quality=\(qualityOption.rawValue) "
+                        + "codec=\(String(describing: codecPreference)) "
+                        + "bitrateKbps=\(self.settings.xboxMaxBitrate.maxBitrateKbps)"
+                )
 
                 let session = StreamSession(
                     console: console,
@@ -1201,9 +1214,12 @@ final class AppModel {
                 self.presentStreamWindow(title: console.name)
                 session.start()
             } catch XboxAccountError.signInRequired {
+                DiagnosticLog.log("xbox stream start failed: sign-in required")
                 self.handleSignInExpired()
             } catch {
-                self.consolesError = localization.f("无法开始串流：%@", Self.message(for: error, localization: localization))
+                let message = Self.message(for: error, localization: localization)
+                self.consolesError = localization.f("无法开始串流：%@", message)
+                DiagnosticLog.log("xbox stream start failed: \(message)")
             }
         }
     }
@@ -1245,6 +1261,7 @@ final class AppModel {
             }
             guard ready else {
                 self.psConsolesError = self.localization.t("等待 PlayStation 主机开机超时，请确认主机已唤醒并开启“远程游玩”。")
+                DiagnosticLog.log("playstation stream start failed: console not ready before timeout")
                 return
             }
             }
@@ -1255,6 +1272,10 @@ final class AppModel {
             }
             let videoCodec = self.settings.resolvedPlayStationVideoCodec
             let maxBitrateKbps = UInt32(self.settings.playStationMaxBitrate.maxBitrateKbps)
+            DiagnosticLog.log(
+                "playstation stream starting model=\(console.model.rawValue) "
+                    + "codec=\(String(describing: videoCodec)) bitrateKbps=\(maxBitrateKbps)"
+            )
             let isToneMappingHDR =
                 videoCodec == .h264
                 && self.settings.playStationHDRToneMappingEnabled
@@ -1331,6 +1352,7 @@ final class AppModel {
                     self?.psStreamPlayback = nil
                     self?.closeStreamWindow()
                     self?.beginReconnectCooldown(playStationConsoleID: console.id)
+                    DiagnosticLog.log("playstation stream ended: \(error.map(String.init(describing:)) ?? "none")")
                     if let error {
                         self?.streamError = self?.localization.t(error) ?? error
                     }
@@ -1345,12 +1367,15 @@ final class AppModel {
             } catch {
                 self.psHapticsOutput?.stop()
                 self.psHapticsOutput = nil
-                self.psConsolesError = self.localization.f("无法开始串流：%@", Self.message(for: error, localization: self.localization))
+                let message = Self.message(for: error, localization: self.localization)
+                self.psConsolesError = self.localization.f("无法开始串流：%@", message)
+                DiagnosticLog.log("playstation stream start failed: \(message)")
             }
         }
     }
 
     private func streamDidEnd(_ reason: StreamEndReason, consoleID: String) {
+        DiagnosticLog.log("xbox stream ended: \(String(describing: reason))")
         streamSession = nil
         closeStreamWindow()
         beginReconnectCooldown(xboxConsoleID: consoleID)

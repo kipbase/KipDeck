@@ -13,6 +13,7 @@
 		11354D7E1A0ED2C06E67D84B /* ConsolesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9840AD789FF3447C74CAC65 /* ConsolesView.swift */; };
 		150BFCB91AF969347C377674 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0F49817D917CAE851D8C722 /* Assets.xcassets */; };
 		16613DFF84E0535901FBDB03 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAEE5EF0CCFB519916C0F0B /* RootView.swift */; };
+		2432AA7A74C53E2CF37E3DA7 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136547D8A13A0B382BFDACF7 /* DiagnosticLog.swift */; };
 		26F78CBD09E954FF81FBAF6F /* StreamVideoHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6259783D37F73C94630678 /* StreamVideoHostView.swift */; };
 		34A26664F05BBC74C293BAC3 /* HDRDisplaySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */; };
 		365E3217D365AEA3E632259C /* PSKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8608F4CBACCB4E10D3FD10E8 /* PSKit */; };
@@ -22,6 +23,7 @@
 		58F278C62B41811C1D467B6D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42735C14E9E32CAA9F9EC46 /* Theme.swift */; };
 		5A65D2D9601B750755746514 /* KipDeckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F379252E0D60F2A82673C43 /* KipDeckApp.swift */; };
 		5FD416E187344120FBC5AB4F /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8544FD8B977B83F1A360EF /* LoginView.swift */; };
+		608B88B461BDA97199495C93 /* DiagnosticSanitizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8943CB73AA86DCD320161CC2 /* DiagnosticSanitizer.swift */; };
 		656B4DCE9AFFFD5CBD2A7639 /* StreamWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47DE447FB3EE2ECB8202AD7 /* StreamWindowView.swift */; };
 		7917596965EBD9F7BAEE40CB /* PSStreamStatisticsOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2934B6AA5FB344D5CF83CC53 /* PSStreamStatisticsOverlay.swift */; };
 		79B39C978FFC7CE42B43C10C /* PSAudioPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52C3EB702366CA56BD864A9 /* PSAudioPlayback.swift */; };
@@ -47,6 +49,7 @@
 
 /* Begin PBXFileReference section */
 		10C5B0967F5D96B3F0170A90 /* StreamStatisticsOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamStatisticsOverlay.swift; sourceTree = "<group>"; };
+		136547D8A13A0B382BFDACF7 /* DiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLog.swift; sourceTree = "<group>"; };
 		1B8544FD8B977B83F1A360EF /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		1F7E3D58D90DC8DE6D7A8DD9 /* StreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamView.swift; sourceTree = "<group>"; };
 		2041672861B16323B7AABC4F /* XboxKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = XboxKit; path = Vendor/StarfoldPackages/XboxKit; sourceTree = SOURCE_ROOT; };
@@ -59,6 +62,7 @@
 		84F03D3AFC2130A932083FE4 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		8520419EF6901B201774F468 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		8572D95DF13B857EBFE19099 /* AudioOutputDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutputDevices.swift; sourceTree = "<group>"; };
+		8943CB73AA86DCD320161CC2 /* DiagnosticSanitizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticSanitizer.swift; sourceTree = "<group>"; };
 		8EDE51325192AD1CBC72DB0A /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		94BDCA3692ADA5273995760C /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		954E30B5828FF70E66915610 /* StreamWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamWindowController.swift; sourceTree = "<group>"; };
@@ -185,6 +189,8 @@
 				D6665F2D00E0734417B54061 /* AppConfig.swift */,
 				94BDCA3692ADA5273995760C /* AppDelegate.swift */,
 				CCD684B5BD30C956AC28295F /* AppModel.swift */,
+				136547D8A13A0B382BFDACF7 /* DiagnosticLog.swift */,
+				8943CB73AA86DCD320161CC2 /* DiagnosticSanitizer.swift */,
 				BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */,
 				2F379252E0D60F2A82673C43 /* KipDeckApp.swift */,
 				8EDE51325192AD1CBC72DB0A /* Localization.swift */,
@@ -299,6 +305,8 @@
 				3F4885E75D80CA66D61311C1 /* AppModel.swift in Sources */,
 				7CF80E25078B7C88E8315409 /* AudioOutputDevices.swift in Sources */,
 				11354D7E1A0ED2C06E67D84B /* ConsolesView.swift in Sources */,
+				2432AA7A74C53E2CF37E3DA7 /* DiagnosticLog.swift in Sources */,
+				608B88B461BDA97199495C93 /* DiagnosticSanitizer.swift in Sources */,
 				09BFEF2E5F39B15776FF76D1 /* DualSenseHapticsOutput.swift in Sources */,
 				34A26664F05BBC74C293BAC3 /* HDRDisplaySupport.swift in Sources */,
 				FA10E00056765D128AC9ADDC /* KeyboardMapping.swift in Sources */,
