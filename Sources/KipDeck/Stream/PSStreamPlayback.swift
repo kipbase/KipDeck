@@ -262,6 +262,7 @@ final class PSStreamPlayback {
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
     @ObservationIgnored private var autoReconnectAttemptsUsed = 0
+    @ObservationIgnored private var startupReconnectAttemptsUsed = 0
     @ObservationIgnored private var isStopping = false
     @ObservationIgnored private var isObservingLifecycle = false
     @ObservationIgnored private var wakeObserver: NSObjectProtocol?
@@ -272,9 +273,11 @@ final class PSStreamPlayback {
     @ObservationIgnored private var isHDRDisplayAvailable = HDRDisplaySupport.anyScreenSupportsHDR
 
     private static let maxAutoReconnectAttempts = 2
+    private static let maxStartupReconnectAttempts = 3
     private static let frameStallTimeout: TimeInterval = 5
     private static let firstFrameTimeout: TimeInterval = 15
     private static let reconnectDelays: [TimeInterval] = [1, 3]
+    private static let startupReconnectDelays: [TimeInterval] = [1, 2, 3]
 
     var modelName: String {
         switch console.model {
@@ -385,6 +388,7 @@ final class PSStreamPlayback {
                 }
                 if !hasFirstFrame { hasFirstFrame = true }
                 if autoReconnectAttemptsUsed != 0 { autoReconnectAttemptsUsed = 0 }
+                if startupReconnectAttemptsUsed != 0 { startupReconnectAttemptsUsed = 0 }
                 if recoveryState != nil { recoveryState = nil }
             } else {
                 wasStreaming = false
@@ -433,7 +437,19 @@ final class PSStreamPlayback {
             Task { await failedSession.stop() }
         }
 
-        if retryable && hasFirstFrame && autoReconnectAttemptsUsed < Self.maxAutoReconnectAttempts {
+        if retryable && !hasFirstFrame,
+           Self.isStartupRetryable(error, stage: session?.setupStage ?? .preparingSession),
+           startupReconnectAttemptsUsed < Self.maxStartupReconnectAttempts {
+            startupReconnectAttemptsUsed += 1
+            let attempt = startupReconnectAttemptsUsed
+            DiagnosticLog.log("playstation startup reconnect attempt \(attempt)/\(Self.maxStartupReconnectAttempts): \(error)")
+            phase = .connecting
+            setupStage = .preparingSession
+            // Keep recoveryState nil so the connecting overlay stays visible
+            // while the console finishes waking from Rest Mode.
+            recoveryState = nil
+            scheduleReconnect(after: Self.startupReconnectDelay(for: attempt))
+        } else if retryable && hasFirstFrame && autoReconnectAttemptsUsed < Self.maxAutoReconnectAttempts {
             autoReconnectAttemptsUsed += 1
             let attempt = autoReconnectAttemptsUsed
             recoveryState = .reconnecting(attempt: attempt, total: Self.maxAutoReconnectAttempts)
@@ -477,6 +493,7 @@ final class PSStreamPlayback {
         reconnectTask?.cancel()
         reconnectTask = nil
         autoReconnectAttemptsUsed = 0
+        startupReconnectAttemptsUsed = 0
         recoveryState = .reconnecting(attempt: 0, total: Self.maxAutoReconnectAttempts)
         phase = .connecting
         setupStage = .preparingSession
@@ -656,6 +673,24 @@ final class PSStreamPlayback {
     private static func reconnectDelay(for attempt: Int) -> TimeInterval {
         let index = max(0, min(attempt - 1, reconnectDelays.count - 1))
         return reconnectDelays[index]
+    }
+
+    private static func startupReconnectDelay(for attempt: Int) -> TimeInterval {
+        let index = max(0, min(attempt - 1, startupReconnectDelays.count - 1))
+        return startupReconnectDelays[index]
+    }
+
+    /// A console waking from Rest Mode opens TCP 9295 before Remote Play is
+    /// fully ready, which closes the control channel once. Retry early setup
+    /// failures, but not first-frame timeouts (those already cost 15 seconds).
+    private static func isStartupRetryable(_ error: PSStreamError, stage: PSStreamSetupStage) -> Bool {
+        guard case .connectionFailed = error else { return false }
+        switch stage {
+        case .preparingSession, .controlChannel, .takionHandshake, .streamSetup:
+            return true
+        case .waitingForFirstFrame, .streaming:
+            return false
+        }
     }
 
     private static func isRetryable(_ error: PSStreamError) -> Bool {
