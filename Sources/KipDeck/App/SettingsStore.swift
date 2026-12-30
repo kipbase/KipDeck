@@ -278,10 +278,10 @@ final class SettingsStore {
     static let defaultHDRToneMapping = false
     static let defaultXboxQuality: ConsoleQualityOption = .automatic
     static let defaultPlayStationQuality: ConsoleQualityOption = .automatic
-    static let defaultXboxMaxBitrate: ConsoleBitrateOption = .automatic
+    static let defaultXboxMaxBitrate: ConsoleBitrateOption = .mbps30
     static let defaultXboxCodecPreference: XboxCodecPreference = .automatic
     static let defaultPlayStationCodecPreference: PlayStationCodecPreference = .automatic
-    static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .automatic
+    static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .mbps30
     static let defaultPlayStationHDR = false
     static let defaultPlayStationHDRToneMapping = false
     static let defaultRumble = true
