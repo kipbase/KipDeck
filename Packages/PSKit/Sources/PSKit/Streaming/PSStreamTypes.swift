@@ -302,6 +302,58 @@ public struct PSControllerButtons: OptionSet, Codable, Hashable, Sendable {
     public static let touchpad = PSControllerButtons(rawValue: 1 << 17)
 }
 
+/// One finger contact on the PlayStation touchpad in its native 1919 x 1079 space.
+public struct PSTouchPoint: Codable, Hashable, Sendable {
+    public var x: UInt16
+    public var y: UInt16
+
+    public init(x: UInt16, y: UInt16) {
+        self.x = x
+        self.y = y
+    }
+}
+
+/// DualSense motion sample in the coordinate frame expected by PS5 feedback packets.
+/// Rotation rate is radians per second in [-30, 30]; acceleration is in G in [-5, 5].
+public struct PSMotionState: Codable, Hashable, Sendable {
+    public var gyroX: Float
+    public var gyroY: Float
+    public var gyroZ: Float
+    public var accelX: Float
+    public var accelY: Float
+    public var accelZ: Float
+    public var orientationX: Float
+    public var orientationY: Float
+    public var orientationZ: Float
+    public var orientationW: Float
+
+    public init(
+        gyroX: Float = 0,
+        gyroY: Float = 0,
+        gyroZ: Float = 0,
+        accelX: Float = 0,
+        accelY: Float = 1,
+        accelZ: Float = 0,
+        orientationX: Float = 0,
+        orientationY: Float = 0,
+        orientationZ: Float = 0,
+        orientationW: Float = 1
+    ) {
+        self.gyroX = gyroX
+        self.gyroY = gyroY
+        self.gyroZ = gyroZ
+        self.accelX = accelX
+        self.accelY = accelY
+        self.accelZ = accelZ
+        self.orientationX = orientationX
+        self.orientationY = orientationY
+        self.orientationZ = orientationZ
+        self.orientationW = orientationW
+    }
+
+    public static let neutral = PSMotionState()
+}
+
 public struct PSControllerState: Codable, Hashable, Sendable {
     public var buttons: PSControllerButtons
     /// Stick axes in the range -1...1.
@@ -312,6 +364,9 @@ public struct PSControllerState: Codable, Hashable, Sendable {
     /// Trigger values in the range 0...1.
     public var leftTrigger: Float
     public var rightTrigger: Float
+    public var primaryTouch: PSTouchPoint?
+    public var secondaryTouch: PSTouchPoint?
+    public var motion: PSMotionState
 
     public init(
         buttons: PSControllerButtons = [],
@@ -320,7 +375,10 @@ public struct PSControllerState: Codable, Hashable, Sendable {
         rightStickX: Float = 0,
         rightStickY: Float = 0,
         leftTrigger: Float = 0,
-        rightTrigger: Float = 0
+        rightTrigger: Float = 0,
+        primaryTouch: PSTouchPoint? = nil,
+        secondaryTouch: PSTouchPoint? = nil,
+        motion: PSMotionState = .neutral
     ) {
         self.buttons = buttons
         self.leftStickX = leftStickX
@@ -329,6 +387,9 @@ public struct PSControllerState: Codable, Hashable, Sendable {
         self.rightStickY = rightStickY
         self.leftTrigger = leftTrigger
         self.rightTrigger = rightTrigger
+        self.primaryTouch = primaryTouch
+        self.secondaryTouch = secondaryTouch
+        self.motion = motion
     }
 
     public static let neutral = PSControllerState()

@@ -18,6 +18,7 @@ public final class ControllerHub {
     public let xboxButtonSettings: XboxButtonSettings
 
     public var isDeviceRumbleEnabled = false
+    public private(set) var isExtendedInputEnabled = false
 
     public private(set) var connectedControllers: [ConnectedController] = []
     public private(set) var isRoutingToGame: Bool
@@ -29,6 +30,7 @@ public final class ControllerHub {
     private let log = Logger(category: .controllers)
 
     private var controllerSlots: [ObjectIdentifier: UInt8] = [:]
+    private var readingContexts: [ObjectIdentifier: ControllerReadingContext] = [:]
     private var touchControllerID: ObjectIdentifier?
     private var rumblePlayers: [ObjectIdentifier: RumblePlayer] = [:]
     private var deviceRumble: RumblePlayer?
@@ -108,6 +110,7 @@ public final class ControllerHub {
     private func detach(_ id: ObjectIdentifier) {
         guard let slot = controllerSlots.removeValue(forKey: id) else { return }
 
+        readingContexts.removeValue(forKey: id)?.motion?.sensorsActive = false
         rumblePlayers[id]?.stop()
         rumblePlayers[id] = nil
 
@@ -204,14 +207,18 @@ public final class ControllerHub {
 
         controller.handlerQueue = inputQueue
 
-        let inputDestination = inputDestination
-        gamepad.valueChangedHandler = { @Sendable gamepad, _ in
-            inputDestination.update(slot: slot, state: GamepadState(reading: gamepad))
-        }
+        let context = ControllerReadingContext(
+            slot: slot,
+            destination: inputDestination,
+            gamepad: gamepad,
+            motion: controller.motion
+        )
+        readingContexts[ObjectIdentifier(controller)] = context
+        context.installHandlers()
+        controller.motion?.sensorsActive = isExtendedInputEnabled
 
-        nonisolated(unsafe) let initialGamepad = gamepad
         inputQueue.async {
-            inputDestination.attach(slot: slot, gamepad: initialGamepad)
+            context.attachInitialState()
         }
     }
 
@@ -245,6 +252,24 @@ public final class ControllerHub {
 
     public func checkControllers() {
         syncControllers()
+    }
+
+    /// Enables DualSense touchpad/motion capture only while a destination that
+    /// consumes extended input (PlayStation Remote Play) is active.
+    public func setExtendedInputEnabled(_ enabled: Bool) {
+        guard isExtendedInputEnabled != enabled else { return }
+        isExtendedInputEnabled = enabled
+
+        let contexts = Array(readingContexts.values)
+        for context in contexts {
+            context.motion?.sensorsActive = enabled
+        }
+
+        inputQueue.async {
+            for context in contexts {
+                context.publish()
+            }
+        }
     }
 
     public func routeInput(toGame isPlaying: Bool) {
@@ -329,5 +354,73 @@ public final class ControllerHub {
         }
 
         deviceRumble?.stop()
+    }
+}
+
+private final class ControllerReadingContext: @unchecked Sendable {
+    let slot: UInt8
+    let destination: ControllerInputDestination
+    let gamepad: GCExtendedGamepad
+    let motion: GCMotion?
+
+    init(
+        slot: UInt8,
+        destination: ControllerInputDestination,
+        gamepad: GCExtendedGamepad,
+        motion: GCMotion?
+    ) {
+        self.slot = slot
+        self.destination = destination
+        self.gamepad = gamepad
+        self.motion = motion
+    }
+
+    func attachInitialState() {
+        destination.attach(slot: slot, gamepad: gamepad)
+        publish()
+    }
+
+    func installHandlers() {
+        gamepad.valueChangedHandler = { @Sendable [weak self] _, _ in
+            self?.publish()
+        }
+
+        if let dualSense = gamepad as? GCDualSenseGamepad {
+            installTouchpadHandlers(
+                button: dualSense.touchpadButton,
+                primary: dualSense.touchpadPrimary,
+                secondary: dualSense.touchpadSecondary
+            )
+        } else if let dualShock = gamepad as? GCDualShockGamepad {
+            installTouchpadHandlers(
+                button: dualShock.touchpadButton,
+                primary: dualShock.touchpadPrimary,
+                secondary: dualShock.touchpadSecondary
+            )
+        }
+
+        motion?.valueChangedHandler = { @Sendable [weak self] _ in
+            self?.publish()
+        }
+    }
+
+    func publish() {
+        destination.update(slot: slot, state: GamepadState(reading: gamepad, motion: motion))
+    }
+
+    private func installTouchpadHandlers(
+        button: GCControllerButtonInput?,
+        primary: GCControllerDirectionPad?,
+        secondary: GCControllerDirectionPad?
+    ) {
+        button?.valueChangedHandler = { @Sendable [weak self] _, _, _ in
+            self?.publish()
+        }
+        primary?.valueChangedHandler = { @Sendable [weak self] _, _, _ in
+            self?.publish()
+        }
+        secondary?.valueChangedHandler = { @Sendable [weak self] _, _, _ in
+            self?.publish()
+        }
     }
 }

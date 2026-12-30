@@ -12,7 +12,9 @@ extension GamepadState {
             leftStick: stronger(leftStick, other.leftStick),
             rightStick: stronger(rightStick, other.rightStick),
             leftTrigger: max(leftTrigger, other.leftTrigger),
-            rightTrigger: max(rightTrigger, other.rightTrigger)
+            rightTrigger: max(rightTrigger, other.rightTrigger),
+            touchpad: touchpad ?? other.touchpad,
+            motion: motion ?? other.motion
         )
     }
 

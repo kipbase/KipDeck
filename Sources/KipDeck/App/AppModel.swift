@@ -1253,12 +1253,14 @@ final class AppModel {
                     }
                 ) { [weak self] error in
                     self?.controllerHub.stopRumble()
+                    self?.controllerHub.setExtendedInputEnabled(false)
                     self?.controllerHub.gamepadRouter.setDestination(nil)
                     self?.psStreamPlayback = nil
                     if let error {
                         self?.streamError = self?.localization.t(error) ?? error
                     }
                 }
+                self.controllerHub.setExtendedInputEnabled(true)
                 self.controllerHub.gamepadRouter.setDestination { [weak playback] slot, state in
                     playback?.receiveGamepad(slot: slot, state: state)
                 }

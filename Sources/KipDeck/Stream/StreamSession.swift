@@ -72,6 +72,7 @@ final class StreamSession {
             }
         }
 
+        controllerHub.setExtendedInputEnabled(false)
         controllerHub.gamepadRouter.setDestination { [weak controller] slot, state in
             controller?.setGamepad(slot, state: state)
         }
@@ -135,6 +136,7 @@ final class StreamSession {
     }
 
     private func teardownInput() {
+        controllerHub.setExtendedInputEnabled(false)
         controllerHub.gamepadRouter.setDestination(nil)
         controllerHub.stopRumble()
     }

@@ -347,11 +347,35 @@ final class PSTakionTransport: @unchecked Sendable {
         }
     }
 
-    /// Feedback payload with the stick axes overlaid on the neutral DualSense state.
+    /// Feedback payload with motion, orientation and stick axes overlaid on the
+    /// neutral DualSense state (protocol v12, laid out like Chiaki's formatter).
     static func feedbackPayload(for state: PSControllerState) -> Data {
-        var payload = idleFeedbackPayload()
+        var payload = Data()
+        payload.reserveCapacity(0x1c)
+        payload.append(0xa0)
+
+        let motion = state.motion
+        appendMotionValue(motion.gyroX, fallback: 0, min: -30, max: 30, to: &payload)
+        appendMotionValue(motion.gyroY, fallback: 0, min: -30, max: 30, to: &payload)
+        appendMotionValue(motion.gyroZ, fallback: 0, min: -30, max: 30, to: &payload)
+        appendMotionValue(motion.accelX, fallback: 0, min: -5, max: 5, to: &payload)
+        appendMotionValue(motion.accelY, fallback: 1, min: -5, max: 5, to: &payload)
+        appendMotionValue(motion.accelZ, fallback: 0, min: -5, max: 5, to: &payload)
+
+        let quaternion = compressedQuaternion(
+            x: motion.orientationX,
+            y: motion.orientationY,
+            z: motion.orientationZ,
+            w: motion.orientationW
+        )
+        payload.append(UInt8(quaternion & 0xff))
+        payload.append(UInt8((quaternion >> 8) & 0xff))
+        payload.append(UInt8((quaternion >> 16) & 0xff))
+        payload.append(UInt8((quaternion >> 24) & 0xff))
+
         let clamp: (Float) -> Int16 = { value in
-            let clamped = max(-1, min(1, value))
+            let safe = value.isFinite ? value : 0
+            let clamped = max(-1, min(1, safe))
             return Int16((clamped * 32_767).rounded())
         }
         let values: [Int16] = [
@@ -360,30 +384,60 @@ final class PSTakionTransport: @unchecked Sendable {
             clamp(state.rightStickX),
             clamp(state.rightStickY),
         ]
-        for (index, value) in values.enumerated() {
-            let offset = 0x11 + index * 2
+        for value in values {
             let bits = UInt16(bitPattern: value)
-            payload[offset] = UInt8(bits >> 8)
-            payload[offset + 1] = UInt8(bits & 0xff)
+            payload.append(UInt8(bits >> 8))
+            payload.append(UInt8(bits & 0xff))
         }
+
+        // v12 trailer
+        payload.append(contentsOf: [0x00, 0x00, 0x01])
         return payload
     }
 
     /// Neutral DualSense feedback payload matching Chiaki's idle controller state.
     static func idleFeedbackPayload() -> Data {
-        var payload = Data([0xa0])
-        // gyro x/y/z = 0, accel x = 0, accel y = 1, accel z = 0
-        payload.append(contentsOf: [0xff, 0x7f, 0xff, 0x7f, 0xff, 0x7f])
-        payload.append(contentsOf: [0xff, 0x7f])
-        payload.append(contentsOf: [0x99, 0x99])
-        payload.append(contentsOf: [0xff, 0x7f])
-        // orientation quaternion (0, 0, 0, 1)
-        payload.append(contentsOf: [0xff, 0xf7, 0xef, 0x1f])
-        // sticks
-        payload.append(contentsOf: [UInt8](repeating: 0, count: 8))
-        // v12 trailer
-        payload.append(contentsOf: [0x00, 0x00, 0x01])
-        return payload
+        feedbackPayload(for: .neutral)
+    }
+
+    private static func appendMotionValue(
+        _ value: Float,
+        fallback: Float,
+        min lower: Float,
+        max upper: Float,
+        to payload: inout Data
+    ) {
+        let safe = value.isFinite ? value : fallback
+        let clamped = max(lower, min(upper, safe))
+        let normalized = (clamped - lower) / (upper - lower)
+        let encoded = UInt16(max(0, min(65_535, normalized * 65_535)))
+        payload.append(UInt8(encoded & 0xff))
+        payload.append(UInt8(encoded >> 8))
+    }
+
+    /// Packs a unit quaternion the same way Chiaki / DualSense feedback expects:
+    /// largest component index and sign in the low bits, then three 9-bit components.
+    static func compressedQuaternion(x: Float, y: Float, z: Float, w: Float) -> UInt32 {
+        var q = [x, y, z, w]
+        if !q.allSatisfy(\.isFinite) {
+            q = [0, 0, 0, 1]
+        }
+
+        var largest = 0
+        for index in 1..<4 where abs(q[index]) > abs(q[largest]) {
+            largest = index
+        }
+
+        var packed = UInt32((q[largest] < 0 ? 1 : 0) | (largest << 1))
+        let sqrtHalf = Float(0.7071067811865476)
+        for index in 0..<3 {
+            let componentIndex = index < largest ? index : index + 1
+            var value = min(max(q[componentIndex], -sqrtHalf), sqrtHalf)
+            value += sqrtHalf
+            value *= 511 / (2 * sqrtHalf)
+            packed |= UInt32(value) << (3 + index * 9)
+        }
+        return packed
     }
 
     /// Sends a large payload split into MTU-sized Takion DATA chunks (channel 1).
