@@ -219,7 +219,7 @@ final class PSHolePunchSession: @unchecked Sendable {
     private var selectedCandidate: PSCandidate?
     private var selectedCandidateOverride: PSCandidate?
     private var clientLocalIP = ""
-    private var reqIDCounter: Int = Int.random(in: 1000...9000)
+    private var reqIDCounter: Int = 1
 
     init(
         accessToken: String,
@@ -272,8 +272,9 @@ final class PSHolePunchSession: @unchecked Sendable {
         withStateLock {
             data1 = Self.randomBytes(16)
             data2 = Self.randomBytes(16)
-            sidLocal = UInt32.random(in: 1...UInt32.max)
-            hashedIDLocal = Self.randomBytes(16)
+            // Chiaki stores sid_local as uint16 and local hashed id as 20 bytes.
+            sidLocal = UInt32(UInt16.random(in: 1...UInt16.max))
+            hashedIDLocal = Self.randomBytes(20)
         }
 
         // Prepare the local UDP socket and candidate list before starting the
@@ -415,10 +416,12 @@ final class PSHolePunchSession: @unchecked Sendable {
             "error": error,
             "connRequest": connRequest ?? [:]
         ]
+        holePunchLog("send session message \(action) reqId=\(reqID)")
         // Short messages have an empty connRequest object.
         if connRequest == nil { message["connRequest"] = [String: Any]() }
         let messageData = try JSONSerialization.data(withJSONObject: message, options: [.sortedKeys])
         let messageString = String(decoding: messageData, as: UTF8.self)
+        holePunchLog("session message body: \(messageString.prefix(1200))")
         let payload = "ver=1.0, type=text, body=" + messageString
         let envelope: [String: Any] = [
             "channel": "remote_play:1",
@@ -656,6 +659,7 @@ final class PSHolePunchSession: @unchecked Sendable {
     private func connectionRequestJSON(
         sid: UInt32,
         peerSid: UInt32,
+        natType: Int,
         candidates: [PSCandidate],
         hashedID: Data,
         localPeerAddr: [String: Any]?
@@ -664,7 +668,7 @@ final class PSHolePunchSession: @unchecked Sendable {
             "sid": Int(Int32(bitPattern: sid)),
             "peerSid": Int(Int32(bitPattern: peerSid)),
             "skey": Data(count: 16).base64EncodedString(),
-            "natType": 2,
+            "natType": natType,
             "candidate": candidates.map(\.jsonObject),
             "defaultRouteMacAddr": "",
             "localPeerAddr": localPeerAddr ?? [String: Any](),
@@ -684,6 +688,7 @@ final class PSHolePunchSession: @unchecked Sendable {
         let conn = connectionRequestJSON(
             sid: sidLocal,
             peerSid: consoleSID,
+            natType: 2,
             candidates: localCandidates,
             hashedID: hashedIDLocal,
             localPeerAddr: peerAddr
@@ -694,12 +699,17 @@ final class PSHolePunchSession: @unchecked Sendable {
 
     private func sendAccept(selected: PSCandidate) async throws {
         let reqID = nextReqID()
+        let peerAddr: [String: Any] = [
+            "accountId": String(numericAccountID),
+            "platform": "REMOTE_PLAY"
+        ]
         let conn = connectionRequestJSON(
             sid: sidLocal,
             peerSid: sidConsole,
+            natType: 0,
             candidates: [selected],
-            hashedID: hashedIDLocal,
-            localPeerAddr: nil
+            hashedID: Data(),
+            localPeerAddr: peerAddr
         )
         try await httpSendSessionMessage(action: "ACCEPT", reqID: reqID, connRequest: conn)
     }
@@ -916,8 +926,8 @@ final class PSHolePunchSession: @unchecked Sendable {
     ) -> Data {
         var packet = Data(count: 88)
         packet.replaceSubrange(0..<4, with: [UInt8((type >> 24) & 0xFF), UInt8((type >> 16) & 0xFF), UInt8((type >> 8) & 0xFF), UInt8(type & 0xFF)])
-        if hashedLocal.count >= 16 { packet.replaceSubrange(0x04..<0x14, with: hashedLocal.prefix(16)) }
-        if hashedConsole.count >= 16 { packet.replaceSubrange(0x24..<0x34, with: hashedConsole.prefix(16)) }
+        if hashedLocal.count >= 20 { packet.replaceSubrange(0x04..<0x18, with: hashedLocal.prefix(20)) }
+        if hashedConsole.count >= 20 { packet.replaceSubrange(0x24..<0x38, with: hashedConsole.prefix(20)) }
         var localBe = UInt16(bigEndian: UInt16(truncatingIfNeeded: sidLocal))
         var consoleBe = UInt16(bigEndian: UInt16(truncatingIfNeeded: sidConsole))
         packet.replaceSubrange(0x44..<0x46, with: withUnsafeBytes(of: &localBe) { Data($0) })
