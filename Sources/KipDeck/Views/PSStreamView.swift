@@ -479,7 +479,7 @@ private struct PSDisconnectConfirmationSheet: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Toggle(l10n.t("关闭主机电源"), isOn: $powerOffConsole)
+            Toggle(l10n.t("断开后让主机进入待机"), isOn: $powerOffConsole)
                 .toggleStyle(.checkbox)
 
             HStack(spacing: 12) {
