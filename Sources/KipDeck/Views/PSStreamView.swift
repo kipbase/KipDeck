@@ -16,6 +16,8 @@ struct PSStreamView: View {
     @State private var audioDevices: [AudioOutputDevice] = []
     @State private var streamWindow: NSWindow?
     @State private var isHDRDisplayAvailable = false
+    @State private var isConfirmingDisconnect = false
+    @State private var powerOffConsoleOnDisconnect = false
 
     var body: some View {
         ZStack {
@@ -73,6 +75,19 @@ struct PSStreamView: View {
                 refreshHDRDisplayAvailability()
             }
         )
+        .sheet(isPresented: $isConfirmingDisconnect, onDismiss: {
+            powerOffConsoleOnDisconnect = false
+        }) {
+            PSDisconnectConfirmationSheet(
+                powerOffConsole: $powerOffConsoleOnDisconnect,
+                onCancel: { isConfirmingDisconnect = false },
+                onConfirm: {
+                    let powerOffConsole = powerOffConsoleOnDisconnect
+                    isConfirmingDisconnect = false
+                    playback.disconnect(powerOffConsole: powerOffConsole)
+                }
+            )
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeScreenNotification)) { notification in
             guard let window = notification.object as? NSWindow, window === streamWindow else { return }
             refreshHDRDisplayAvailability()
@@ -81,7 +96,11 @@ struct PSStreamView: View {
             refreshHDRDisplayAvailability()
         }
         .onKeyPress(.escape) {
-            playback.disconnect()
+            if playback.hasFirstFrame, playback.recoveryState == nil {
+                requestDisconnect()
+            } else {
+                playback.disconnect()
+            }
             return .handled
         }
         .onContinuousHover { phase in
@@ -127,6 +146,11 @@ struct PSStreamView: View {
         }
         .animation(.easeOut(duration: 0.18), value: showControls)
         .animation(.easeOut(duration: 0.15), value: showStatistics)
+    }
+
+    private func requestDisconnect() {
+        powerOffConsoleOnDisconnect = false
+        isConfirmingDisconnect = true
     }
 
     private func refreshHDRDisplayAvailability() {
@@ -207,7 +231,7 @@ struct PSStreamView: View {
             .help(showStatistics ? l10n.t("隐藏统计信息") : l10n.t("显示统计信息"))
 
             Button {
-                playback.disconnect()
+                requestDisconnect()
             } label: {
                 Text(l10n.t("断开串流"))
                     .font(.system(size: 14, weight: .semibold))
@@ -434,6 +458,41 @@ struct PSStreamView: View {
             guard !Task.isCancelled, !showControllers, !showAudio else { return }
             showControls = false
         }
+    }
+}
+
+/// Native confirmation sheet for leaving a PlayStation stream. The optional
+/// checkbox asks the console to enter Rest Mode before the session is torn down.
+private struct PSDisconnectConfirmationSheet: View {
+    @Environment(\.localization) private var l10n
+    @Binding var powerOffConsole: Bool
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(l10n.t("断开串流？"))
+                .font(.headline)
+
+            Text(l10n.t("确定要断开当前串流吗？"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Toggle(l10n.t("关闭主机电源"), isOn: $powerOffConsole)
+                .toggleStyle(.checkbox)
+
+            HStack(spacing: 12) {
+                Spacer()
+                Button(l10n.t("取消"), role: .cancel, action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+                Button(l10n.t("断开"), role: .destructive, action: onConfirm)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 320)
+        .presentationSizing(.fitted)
     }
 }
 

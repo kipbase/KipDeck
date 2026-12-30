@@ -563,6 +563,23 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
         return "\(seconds)\(random.base64EncodedString())"
     }
 
+    /// Sends Chiaki's GoToBed control message (0x50) so the console enters Rest Mode.
+    /// The control channel stays usable until `stop()` is called, so callers can send
+    /// this before tearing the session down. Returns true when the message was sent.
+    public func goToBed() async -> Bool {
+        let channel = lock.withLock { controlChannel }
+        guard let channel else { return false }
+        return await Task.detached(priority: .userInitiated) {
+            do {
+                try channel.sendGotoBed()
+                return true
+            } catch {
+                PSDebugLog.log("ctrl goto bed failed: \(error)")
+                return false
+            }
+        }.value
+    }
+
     public func stop() async {
         setPhase(.disconnecting)
         let (channel, transport, task, feedback, control, sender) = lock.withLock { () -> (PSControlChannel?, PSTakionTransport?, Task<Void, Never>?, Task<Void, Never>?, Task<Void, Never>?, PSControllerSender?) in

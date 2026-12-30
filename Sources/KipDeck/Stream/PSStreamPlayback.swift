@@ -626,7 +626,7 @@ final class PSStreamPlayback {
         )
     }
 
-    func disconnect() {
+    func disconnect(powerOffConsole: Bool = false) {
         guard !isStopping else { return }
         isStopping = true
         reconnectTask?.cancel()
@@ -637,6 +637,14 @@ final class PSStreamPlayback {
         let session = tearDownCurrentSession()
         Task { [weak self] in
             if let session {
+                if powerOffConsole {
+                    // Like Chiaki's stopSession(sleep): ask the console to enter Rest Mode
+                    // on the still-open control channel before closing the session sockets.
+                    let sent = await session.goToBed()
+                    if sent {
+                        try? await Task.sleep(for: .milliseconds(200))
+                    }
+                }
                 await session.stop()
             }
             await MainActor.run {

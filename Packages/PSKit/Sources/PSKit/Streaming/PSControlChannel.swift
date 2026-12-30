@@ -15,6 +15,7 @@ final class PSControlChannel: @unchecked Sendable {
         case loginPINRequest = 0x4
         case enableDualSenseFeatures = 0x13
         case dualSenseControl = 0x11
+        case gotoBed = 0x50
         case heartbeatRequest = 0xfe
         case heartbeatReply = 0x1fe
     }
@@ -28,6 +29,7 @@ final class PSControlChannel: @unchecked Sendable {
 
     private let fd: Int32
     private let crypt: PSAuthCrypt
+    private let sendLock = NSLock()
     private var localCounter: UInt64 = 5
     private var remoteCounter: UInt64 = 0
     private var buffer = Data()
@@ -248,7 +250,16 @@ final class PSControlChannel: @unchecked Sendable {
         try crypt.encrypt(data, counter: 0)
     }
 
+    /// Asks the console to enter Rest Mode. Mirrors Chiaki's `chiaki_ctrl_goto_bed`:
+    /// control message 0x50 with an empty payload.
+    func sendGotoBed() throws {
+        try send(messageType: MessageType.gotoBed.rawValue, payload: Data())
+    }
+
     func send(messageType: UInt16, payload: Data) throws {
+        sendLock.lock()
+        defer { sendLock.unlock() }
+
         var encrypted = Data()
         if !payload.isEmpty {
             encrypted = try crypt.encrypt(payload, counter: localCounter)

@@ -14,6 +14,7 @@ struct StreamView: View {
     @State private var showKeyboardMapping = false
     @State private var streamWindow: NSWindow?
     @State private var isHDRDisplayAvailable = false
+    @State private var isConfirmingDisconnect = false
 
     var body: some View {
         ZStack {
@@ -65,6 +66,14 @@ struct StreamView: View {
         .sheet(isPresented: $showKeyboardMapping) {
             KeyboardMappingViewer(bindings: model.settings.keyboardKeyBindings)
         }
+        .alert(l10n.t("断开串流？"), isPresented: $isConfirmingDisconnect) {
+            Button(l10n.t("取消"), role: .cancel) {}
+            Button(l10n.t("断开"), role: .destructive) {
+                session.disconnect()
+            }
+        } message: {
+            Text(l10n.t("确定要断开当前串流吗？"))
+        }
         .background(
             StreamKeyboardCaptureView(
                 controllerHub: model.controllerHub,
@@ -85,7 +94,11 @@ struct StreamView: View {
             }
         }
         .onKeyPress(.escape) {
-            session.disconnect()
+            if session.phase == .streaming {
+                isConfirmingDisconnect = true
+            } else {
+                session.disconnect()
+            }
             return .handled
         }
         .onAppear {
@@ -161,7 +174,7 @@ struct StreamView: View {
             .help(showStatistics ? l10n.t("隐藏统计信息") : l10n.t("显示统计信息"))
 
             Button {
-                session.disconnect()
+                isConfirmingDisconnect = true
             } label: {
                 Text(l10n.t("断开串流"))
                     .font(.system(size: 14, weight: .semibold))
