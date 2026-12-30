@@ -6,7 +6,7 @@
 
 > KipDeck 与 Microsoft、XBOX、Sony 无关。支持同一 Microsoft 账号下的 XBOX 主机串流
 > （xHome），以及局域网内的 PlayStation 5 远程游玩（Remote Play，使用主机 IP 与 8 位
-> 配对码配对）。不支持 xCloud 云游戏、PSN 远程串流与 PS4 / PS4 Pro 串流。
+> 配对码配对）。不支持 xCloud 云游戏、PSN 远程串流与 PS4 / PS4 Pro 串流。Xbox One / One S / One X 尚未真机验证，详见已知限制。
 
 ## 功能
 
@@ -114,6 +114,7 @@ KipDeck/
 
 - XBOX 串流仅支持同一 Microsoft 账号下的主机（xHome）；PlayStation 串流仅支持局域网内的 PS5
 - 不支持 PS4 / PS4 Pro 串流；同时暂不支持 PSN 远程串流、xCloud、多账号切换、录制与画中画
+- Xbox One / One S / One X 尚未真机验证；对这些主机串流时会自动使用 H.264，并将请求画质限制在 1080p
 - HDR 色调映射是把 SDR 画面映射到 HDR 显示器亮度范围，不是原生 HDR 串流
 - 帧生成是实验性功能，会增加输入延迟，且 10-bit HDR / 大于 2560×1440 的流可能无法插帧
 - PS5 原始触觉回放需要有线 DualSense，并在「音频 MIDI 设置」中把其 USB 音频设备配置为四声道；否则会自动回退到手柄震动

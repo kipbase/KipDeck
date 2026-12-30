@@ -365,6 +365,12 @@ struct SettingsView: View {
                     }
                 }
 
+                Text(l10n.t("Xbox One / One S / One X 尚未真机验证；串流时会自动使用 H.264 并限制在 1080p。"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Color.appTextTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+
                 SettingsCard {
                     SettingsRow(
                         label: l10n.t("串流时开启主机电源"),
@@ -583,6 +589,7 @@ struct SettingsView: View {
                         .foregroundStyle(Color.appTextPrimary)
 
                     Text(l10n.t("当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；不支持 PS4（含 PS4 Pro）、XBOX Cloud Gaming（xCloud）与 PSN 远程串流。"))
+                    Text(l10n.t("Xbox One / One S / One X 尚未真机验证。"))
                     Text(l10n.t("串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。"))
                     Text(l10n.t("PlayStation Remote Play 由纯 Swift 实现的 PSKit 提供，参考了 Chiaki-ng 的协议细节（不包含其 C 核心）。"))
                 }

@@ -1162,12 +1162,20 @@ final class AppModel {
 
                 let client = try await account.makeHomeClient(httpClient: self.httpClient)
                 let target = StreamTarget.console(id: console.id, name: console.name)
-                let qualityOption = self.settings.defaultQuality(for: .xbox)
+                let requestedQuality = self.settings.defaultQuality(for: .xbox)
+                // Xbox One family is not verified on real hardware yet; stay within
+                // its H.264 / 1080p capabilities instead of requesting H.265/1440p.
+                let qualityOption: ConsoleQualityOption = console.isXboxOneFamily && requestedQuality == .p1440
+                    ? .p1080
+                    : requestedQuality
+                let codecPreference: StreamCodecPreference = console.isXboxOneFamily
+                    ? .h264
+                    : self.settings.xboxCodecPreference.streamPreference
                 let options = StreamOptions(
                     quality: qualityOption.streamQuality,
                     isResolutionFixed: qualityOption.isResolutionFixed,
                     maxBitrateKbps: self.settings.xboxMaxBitrate.maxBitrateKbps,
-                    codecPreference: self.settings.xboxCodecPreference.streamPreference,
+                    codecPreference: codecPreference,
                     gameLocale: "en-US",
                     clientAppInstallID: self.settings.clientAppInstallID,
                     touchCapabilities: nil,

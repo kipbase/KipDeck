@@ -165,6 +165,11 @@ final class StreamSession {
 }
 
 extension Console {
+    /// Xbox One family uses H.264 and is capped at 1080p in xHome streaming.
+    var isXboxOneFamily: Bool {
+        consoleType.lowercased().hasPrefix("xboxone")
+    }
+
     var modelName: String {
         switch consoleType {
         case "XboxSeriesX": "XBOX Series X"

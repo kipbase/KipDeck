@@ -7,7 +7,8 @@ A native SwiftUI streaming client for XBOX consoles and PlayStation 5 on macOS (
 > KipDeck is not affiliated with Microsoft, XBOX, or Sony. It supports XBOX console
 > streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play
 > on the local network (pair with the console IP and 8-digit PIN). xCloud, PSN
-> remote streaming, and PS4 / PS4 Pro streaming are not supported.
+> remote streaming, and PS4 / PS4 Pro streaming are not supported. Xbox One /
+> One S / One X have not been verified on real hardware yet; see Known Limitations.
 
 ## Features
 
@@ -143,6 +144,8 @@ You can also create a Release manually on GitHub and upload a locally built zip.
   PlayStation streaming is limited to PS5 consoles on the local network.
 - PS4 / PS4 Pro streaming is not supported. PSN remote streaming, xCloud,
   multi-account switching, recording, and picture-in-picture are not implemented.
+- Xbox One / One S / One X have not been verified on real hardware yet. For these
+  consoles, KipDeck always requests H.264 and caps the requested quality at 1080p.
 - HDR tone mapping maps SDR content to the HDR display brightness range; it is not
   native HDR streaming.
 - Frame generation is experimental, adds input latency, and may not work with

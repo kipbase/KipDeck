@@ -466,6 +466,8 @@ struct AppLocalization: Equatable, Sendable {
         "当前仅支持 PS5 本地配对，不支持 %@。": "Only PS5 local pairing is supported; %@ is not supported.",
         "目前仅支持配对 PS5；不支持 PS4 / PS4 Pro。": "Only PS5 pairing is supported; PS4 and PS4 Pro are not supported.",
         "当前不支持 PS4 / PS4 Pro 串流，仅支持 PlayStation 5。": "PS4 and PS4 Pro streaming are not supported; only PlayStation 5 is supported.",
+        "Xbox One / One S / One X 尚未真机验证；串流时会自动使用 H.264 并限制在 1080p。": "Xbox One / One S / One X have not been verified on real hardware; streaming automatically uses H.264 and is capped at 1080p.",
+        "Xbox One / One S / One X 尚未真机验证。": "Xbox One / One S / One X have not been verified on real hardware.",
         "连接 PS5 超时，请确认主机与电脑网络互通，并保持在配对页面。": "Connecting to the PS5 timed out. Make sure the console and this Mac can reach each other and keep the pairing screen open.",
         "配对已取消。": "Pairing was cancelled.",
         "连接 PS5 失败：%@": "Failed to connect to the PS5: %@",
