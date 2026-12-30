@@ -536,11 +536,11 @@ private struct PSStreamRecoveryOverlay: View {
         .padding(.vertical, 28)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.black.opacity(0.64))
+                .fill(Color.black.opacity(0.90))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.32), radius: 24, y: 12)
         .environment(\.colorScheme, .dark)
