@@ -16,9 +16,12 @@ public struct PSRemoteRegistrationService: PSRemoteRegistrationServicing {
     }
 
     private static func perform(account: PSNAccount, device: PSNRemoteDevice, consolePin: UInt32) async throws -> PSRegisteredHost {
-        guard let deviceID = account.deviceUniqueID, deviceID.count == 64 else {
+        guard !account.tokens.accessToken.isEmpty else {
             throw PSHolePunchError.invalidAccount
         }
+        // account.deviceUniqueID is the 48-character OAuth client duid (not the
+        // console DUID), and the hole-punch session only needs the access token.
+        // The 64-character identifier used below is the console's device.duid.
         let session: PSHolePunchSession
         do {
             session = try PSHolePunchSession(
