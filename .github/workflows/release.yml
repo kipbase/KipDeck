@@ -25,6 +25,7 @@ jobs:
         env:
           KIPDECK_VERSION: ${{ github.ref_name }}
           KIPDECK_BUILD_NUMBER: ${{ github.run_number }}
+          KIPDECK_SIGN_IDENTITY: "-"
         run: ./scripts/build.sh
 
       - name: Package app

@@ -12,7 +12,7 @@
 ## 提交 Issue
 
 - 使用仓库的 Issue 模板，尽量写清复现步骤、macOS 版本、Mac 型号和 XBOX 型号
-- 不要上传包含 Microsoft 账号 token、Cookie、Keychain 内容或其他隐私信息的截图和日志
+- 不要上传包含 Microsoft / PSN 账号 token、Cookie、Keychain 内容或其他隐私信息的截图和日志
 
 ## Pull Request
 

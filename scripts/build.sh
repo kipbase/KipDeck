@@ -27,6 +27,8 @@ xcodebuild \
   -clonedSourcePackagesDirPath build/SourcePackages \
   MARKETING_VERSION="$VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_REQUIRED=NO \
   build
 
 echo "==> 拷贝到 dist/"

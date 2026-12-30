@@ -29,3 +29,11 @@ xcuserdata/
 # Local environment files
 .env
 .env.*
+
+# Additional local/editor artifacts
+.vscode/
+.idea/
+*.log
+*.zip
+*.xcarchive
+Thumbs.db
