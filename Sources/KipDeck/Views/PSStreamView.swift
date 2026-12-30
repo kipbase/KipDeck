@@ -91,9 +91,6 @@ struct PSStreamView: View {
         }
         .onAppear {
             refreshHDRDisplayAvailability()
-            if model.settings.hideCursor {
-                NSCursor.hide()
-            }
             revealControls()
         }
         .onChange(of: model.settings.playStationHDRToneMappingEnabled) { _, _ in
@@ -101,9 +98,6 @@ struct PSStreamView: View {
         }
         .onDisappear {
             hideControlsTask?.cancel()
-            if model.settings.hideCursor {
-                NSCursor.unhide()
-            }
         }
         .onChange(of: playback.hasFirstFrame) { _, hasFirstFrame in
             if hasFirstFrame {

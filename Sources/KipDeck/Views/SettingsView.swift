@@ -200,15 +200,6 @@ struct SettingsView: View {
         }
 
         SettingsCard {
-            SettingsRow(label: l10n.t("串流时隐藏鼠标指针"), isModified: settings.isHideCursorModified) {
-                Toggle("", isOn: $settings.hideCursor)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(.appGreen)
-            }
-        }
-
-        SettingsCard {
             SettingsRow(label: l10n.t("退出时断开串流"), isModified: settings.isDisconnectOnQuitModified) {
                 Toggle("", isOn: $settings.disconnectOnQuit)
                     .labelsHidden()

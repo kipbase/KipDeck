@@ -89,16 +89,10 @@ struct StreamView: View {
             return .handled
         }
         .onAppear {
-            if model.settings.hideCursor {
-                NSCursor.hide()
-            }
             revealControls()
         }
         .onDisappear {
             hideControlsTask?.cancel()
-            if model.settings.hideCursor {
-                NSCursor.unhide()
-            }
         }
         .animation(.easeOut(duration: 0.18), value: showControls)
         .animation(.easeOut(duration: 0.15), value: showStatistics)

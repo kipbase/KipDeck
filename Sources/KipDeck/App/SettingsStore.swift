@@ -243,10 +243,6 @@ final class SettingsStore {
         didSet { defaults.set(hdrToneMappingEnabled, forKey: Keys.hdrToneMapping) }
     }
 
-    var hideCursor: Bool {
-        didSet { defaults.set(hideCursor, forKey: Keys.hideCursor) }
-    }
-
     var disconnectOnQuit: Bool {
         didSet { defaults.set(disconnectOnQuit, forKey: Keys.disconnectOnQuit) }
     }
@@ -281,7 +277,6 @@ final class SettingsStore {
 
     static let defaultLanguage: AppLanguage = .automatic
     static let defaultTheme: AppTheme = .system
-    static let defaultHideCursor = false
     static let defaultDisconnectOnQuit = true
     static let defaultMetalFXUpscaling = true
     static let defaultFrameGeneration = false
@@ -304,7 +299,6 @@ final class SettingsStore {
 
     var isLanguageModified: Bool { language != Self.defaultLanguage }
     var isThemeModified: Bool { theme != Self.defaultTheme }
-    var isHideCursorModified: Bool { hideCursor != Self.defaultHideCursor }
     var isDisconnectOnQuitModified: Bool { disconnectOnQuit != Self.defaultDisconnectOnQuit }
     var isMetalFXUpscalingModified: Bool { metalFXUpscalingEnabled != Self.defaultMetalFXUpscaling }
     var isFrameGenerationModified: Bool { frameGenerationEnabled != Self.defaultFrameGeneration }
@@ -339,7 +333,6 @@ final class SettingsStore {
     func resetGeneralDefaults() {
         language = Self.defaultLanguage
         theme = Self.defaultTheme
-        hideCursor = Self.defaultHideCursor
         disconnectOnQuit = Self.defaultDisconnectOnQuit
     }
 
@@ -386,7 +379,6 @@ final class SettingsStore {
         static let xboxPowerOnWhenStreaming = "settings.xbox.powerOnWhenStreaming"
         static let sharpening = "settings.sharpening"
         static let hdrToneMapping = "settings.hdrToneMapping"
-        static let hideCursor = "settings.hideCursor"
         static let disconnectOnQuit = "settings.disconnectOnQuit"
         static let rumbleEnabled = "settings.rumbleEnabled"
         static let keyboardMappingEnabled = "settings.keyboardMappingEnabled"
@@ -415,7 +407,6 @@ final class SettingsStore {
             Keys.xboxPowerOnWhenStreaming: Self.defaultXboxPowerOnWhenStreaming,
             Keys.sharpening: Self.defaultSharpening,
             Keys.hdrToneMapping: Self.defaultHDRToneMapping,
-            Keys.hideCursor: Self.defaultHideCursor,
             Keys.disconnectOnQuit: Self.defaultDisconnectOnQuit,
             Keys.rumbleEnabled: Self.defaultRumble,
             Keys.keyboardMappingEnabled: Self.defaultKeyboardMappingEnabled,
@@ -452,7 +443,6 @@ final class SettingsStore {
         xboxPowerOnWhenStreaming = defaults.bool(forKey: Keys.xboxPowerOnWhenStreaming)
         sharpening = defaults.double(forKey: Keys.sharpening)
         hdrToneMappingEnabled = defaults.bool(forKey: Keys.hdrToneMapping)
-        hideCursor = defaults.bool(forKey: Keys.hideCursor)
         disconnectOnQuit = defaults.bool(forKey: Keys.disconnectOnQuit)
         rumbleEnabled = defaults.bool(forKey: Keys.rumbleEnabled)
         keyboardMappingEnabled = defaults.bool(forKey: Keys.keyboardMappingEnabled)

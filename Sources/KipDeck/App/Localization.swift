@@ -175,7 +175,6 @@ struct AppLocalization: Equatable, Sendable {
         "跟随系统": "System",
         "明亮": "Light",
         "暗黑": "Dark",
-        "串流时隐藏鼠标指针": "Hide cursor while streaming",
         "退出时断开串流": "Disconnect when quitting",
 
         // MARK: Streaming settings
