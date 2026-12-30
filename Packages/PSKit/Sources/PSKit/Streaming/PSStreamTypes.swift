@@ -2,6 +2,39 @@ import CoreMedia
 import CoreVideo
 import Foundation
 
+/// Video codec requested from a PlayStation console through the LaunchSpec.
+public enum PSVideoCodec: String, Codable, Hashable, Sendable {
+    case h264
+    case h265
+    case h265HDR = "h265_hdr"
+
+    public var isH265: Bool {
+        self == .h265 || self == .h265HDR
+    }
+
+    public var isHDR: Bool {
+        self == .h265HDR
+    }
+
+    /// LaunchSpec request fields. PS5 accepts HEVC and HDR independently.
+    public var launchSpecVideoCodec: String {
+        isH265 ? "hevc" : "avc"
+    }
+
+    public var launchSpecDynamicRange: String {
+        isHDR ? "HDR" : "SDR"
+    }
+
+    /// Human-readable codec name used by the statistics HUD.
+    public var displayName: String {
+        switch self {
+        case .h264: "H.264"
+        case .h265: "H.265"
+        case .h265HDR: "H.265 HDR"
+        }
+    }
+}
+
 /// Requested Remote Play resolution. PS5 Remote Play supports up to 1080p.
 public enum PSStreamResolution: Hashable, Sendable {
     case r720p
@@ -94,6 +127,8 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
     public var decodeLatencyMs: Double?
     public var packetsLost: Int?
     public var framesDropped: Int?
+    public var codec: String?
+    public var packetLossPercent: Double?
 
     public init(
         width: Int? = nil,
@@ -103,7 +138,9 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
         networkLatencyMs: Double? = nil,
         decodeLatencyMs: Double? = nil,
         packetsLost: Int? = nil,
-        framesDropped: Int? = nil
+        framesDropped: Int? = nil,
+        codec: String? = nil,
+        packetLossPercent: Double? = nil
     ) {
         self.width = width
         self.height = height
@@ -113,6 +150,8 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
         self.decodeLatencyMs = decodeLatencyMs
         self.packetsLost = packetsLost
         self.framesDropped = framesDropped
+        self.codec = codec
+        self.packetLossPercent = packetLossPercent
     }
 }
 
@@ -137,6 +176,55 @@ public struct PSVideoFrame: @unchecked Sendable {
 
     public var width: Int { CVPixelBufferGetWidth(pixelBuffer) }
     public var height: Int { CVPixelBufferGetHeight(pixelBuffer) }
+}
+
+/// Audio header sent in Takion STREAMINFO (14 bytes, same layout as Chiaki's
+/// `ChiakiAudioHeader`).
+public struct PSAudioHeader: Equatable, Sendable {
+    public let channels: UInt8
+    public let bits: UInt8
+    public let rate: UInt32
+    public let frameSize: UInt32
+    public let unknown: UInt32
+
+    public static let fallback = PSAudioHeader(
+        channels: 2,
+        bits: 16,
+        rate: 48_000,
+        frameSize: 480,
+        unknown: 1
+    )
+
+    public init(channels: UInt8, bits: UInt8, rate: UInt32, frameSize: UInt32, unknown: UInt32) {
+        self.channels = channels
+        self.bits = bits
+        self.rate = rate
+        self.frameSize = frameSize
+        self.unknown = unknown
+    }
+
+    public init?(data: Data) {
+        guard data.count >= 14 else { return nil }
+        let bytes = [UInt8](data.prefix(14))
+        let channels = bytes[0]
+        let bits = bytes[1]
+        let rate = Self.readUInt32BE(bytes, at: 2)
+        let frameSize = Self.readUInt32BE(bytes, at: 6)
+        let unknown = Self.readUInt32BE(bytes, at: 10)
+        guard channels > 0, channels <= 8,
+              bits == 16,
+              rate >= 8_000, rate <= 192_000,
+              frameSize > 0, frameSize <= 5_760
+        else { return nil }
+        self.init(channels: channels, bits: bits, rate: rate, frameSize: frameSize, unknown: unknown)
+    }
+
+    private static func readUInt32BE(_ bytes: [UInt8], at offset: Int) -> UInt32 {
+        (UInt32(bytes[offset]) << 24)
+            | (UInt32(bytes[offset + 1]) << 16)
+            | (UInt32(bytes[offset + 2]) << 8)
+            | UInt32(bytes[offset + 3])
+    }
 }
 
 /// Decoded PCM audio ready for a CoreAudio output device.
@@ -168,6 +256,22 @@ public protocol PSVideoFrameSink: AnyObject, Sendable {
 
 public protocol PSAudioFrameSink: AnyObject, Sendable {
     func receive(_ frame: PSAudioFrame)
+}
+
+/// A frame from the PS5 haptics stream carried inside Takion audio packets.
+/// The payload is interleaved stereo little-endian Int16 PCM.
+public struct PSHapticsFrame: Sendable {
+    public let frameIndex: UInt16
+    public let data: Data
+
+    public init(frameIndex: UInt16, data: Data) {
+        self.frameIndex = frameIndex
+        self.data = data
+    }
+}
+
+public protocol PSHapticsFrameSink: AnyObject, Sendable {
+    func receive(_ frame: PSHapticsFrame)
 }
 
 /// A PS controller snapshot, independent of the physical input source.

@@ -12,6 +12,8 @@ struct PSStreamView: View {
     @State private var hideControlsTask: Task<Void, Never>?
     @State private var showStatistics = false
     @State private var showControllers = false
+    @State private var streamWindow: NSWindow?
+    @State private var isHDRDisplayAvailable = false
 
     var body: some View {
         ZStack {
@@ -20,7 +22,7 @@ struct PSStreamView: View {
             StreamVideoView(renderer: playback.renderer)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if !playback.hasFirstFrame {
+            if !playback.hasFirstFrame, playback.recoveryState == nil {
                 PSConnectingOverlay(
                     consoleName: playback.console.name,
                     stage: playback.setupStage,
@@ -28,8 +30,21 @@ struct PSStreamView: View {
                 )
             }
 
-            if showStatistics, playback.hasFirstFrame {
-                PSStreamStatisticsOverlay(statistics: playback.statistics)
+            if let recoveryState = playback.recoveryState {
+                PSStreamRecoveryOverlay(
+                    consoleName: playback.console.name,
+                    state: recoveryState,
+                    onRetry: { playback.retry() },
+                    onExit: { playback.disconnect() }
+                )
+            }
+
+            if showStatistics, playback.hasFirstFrame, playback.recoveryState == nil {
+                PSStreamStatisticsOverlay(
+                    statistics: playback.statistics,
+                    generatedFramesPerSecond: playback.generatedFramesPerSecond,
+                    displayLatencyMs: playback.displayLatencyMs
+                )
                     .padding(.top, 16)
                     .padding(.leading, 16)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -37,7 +52,7 @@ struct PSStreamView: View {
                     .transition(.opacity)
             }
 
-            if playback.hasFirstFrame {
+            if playback.hasFirstFrame, playback.recoveryState == nil {
                 VStack {
                     if showControls {
                         controlBar
@@ -47,6 +62,21 @@ struct PSStreamView: View {
                     Spacer()
                 }
             }
+        }
+        .background(
+            WindowAccessor(key: "ps-stream-window") { window in
+                if streamWindow !== window {
+                    streamWindow = window
+                }
+                refreshHDRDisplayAvailability()
+            }
+        )
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeScreenNotification)) { notification in
+            guard let window = notification.object as? NSWindow, window === streamWindow else { return }
+            refreshHDRDisplayAvailability()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+            refreshHDRDisplayAvailability()
         }
         .onKeyPress(.escape) {
             playback.disconnect()
@@ -58,10 +88,14 @@ struct PSStreamView: View {
             }
         }
         .onAppear {
+            refreshHDRDisplayAvailability()
             if model.settings.hideCursor {
                 NSCursor.hide()
             }
             revealControls()
+        }
+        .onChange(of: model.settings.playStationHDRToneMappingEnabled) { _, _ in
+            playback.applyEnhancements(from: model.settings)
         }
         .onDisappear {
             hideControlsTask?.cancel()
@@ -71,6 +105,11 @@ struct PSStreamView: View {
         }
         .onChange(of: playback.hasFirstFrame) { _, hasFirstFrame in
             if hasFirstFrame {
+                revealControls()
+            }
+        }
+        .onChange(of: playback.recoveryState) { _, recoveryState in
+            if recoveryState == nil {
                 revealControls()
             }
         }
@@ -84,6 +123,14 @@ struct PSStreamView: View {
         }
         .animation(.easeOut(duration: 0.18), value: showControls)
         .animation(.easeOut(duration: 0.15), value: showStatistics)
+    }
+
+    private func refreshHDRDisplayAvailability() {
+        let available = HDRDisplaySupport.supportsHDR(streamWindow?.screen)
+        if isHDRDisplayAvailable != available {
+            isHDRDisplayAvailable = available
+        }
+        playback.setHDRDisplayAvailable(available, using: model.settings)
     }
 
     // MARK: - Overlay bar
@@ -118,6 +165,8 @@ struct PSStreamView: View {
             .popover(isPresented: $showControllers, arrowEdge: .bottom) {
                 controllersPopover
             }
+
+            pictureMenu
 
             Button {
                 showStatistics.toggle()
@@ -157,6 +206,78 @@ struct PSStreamView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var pictureMenu: some View {
+        Menu {
+            Toggle(l10n.t("MetalFX 超分辨率"), isOn: metalFXUpscalingBinding)
+            Toggle(l10n.t("HDR 色调映射"), isOn: playStationHDRToneMappingBinding)
+                .disabled(playback.videoCodec != .h264 || !isHDRDisplayAvailable)
+            Picker(l10n.t("锐化"), selection: sharpeningLevelBinding) {
+                ForEach(SharpeningLevel.allCases) { level in
+                    Text(l10n.title(for: level)).tag(level)
+                }
+            }
+            Toggle(l10n.t("帧生成（实验性）"), isOn: frameGenerationBinding)
+                .disabled(!FrameGenerationSupport.isSupported)
+        } label: {
+            Image(systemName: "sparkles.tv")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: 36, height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.13))
+                )
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(l10n.t("调整画面"))
+    }
+
+    private var metalFXUpscalingBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.metalFXUpscalingEnabled },
+            set: { newValue in
+                model.settings.metalFXUpscalingEnabled = newValue
+                playback.applyEnhancements(from: model.settings)
+            }
+        )
+    }
+
+    private var playStationHDRToneMappingBinding: Binding<Bool> {
+        Binding(
+            get: {
+                model.settings.playStationHDRToneMappingEnabled
+                    && isHDRDisplayAvailable
+                    && playback.videoCodec == .h264
+            },
+            set: { newValue in
+                model.settings.playStationHDRToneMappingEnabled = newValue
+                playback.applyEnhancements(from: model.settings)
+            }
+        )
+    }
+
+    private var sharpeningLevelBinding: Binding<SharpeningLevel> {
+        Binding(
+            get: { SharpeningLevel(strength: model.settings.sharpening) },
+            set: { level in
+                model.settings.sharpening = level.rawValue
+                playback.applyEnhancements(from: model.settings)
+            }
+        )
+    }
+
+    private var frameGenerationBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.frameGenerationEnabled && FrameGenerationSupport.isSupported },
+            set: { newValue in
+                model.settings.frameGenerationEnabled = newValue
+                playback.applyEnhancements(from: model.settings)
+            }
+        )
+    }
+
     private var controllersPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(l10n.t("手柄"))
@@ -187,6 +308,19 @@ struct PSStreamView: View {
                     }
                 }
             }
+
+            Divider()
+
+            Toggle(
+                l10n.t("震动反馈"),
+                isOn: Binding(
+                    get: { model.settings.rumbleEnabled },
+                    set: { model.settings.rumbleEnabled = $0 }
+                )
+            )
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .tint(.appGreen)
         }
         .padding(14)
         .frame(width: 260)
@@ -205,6 +339,110 @@ struct PSStreamView: View {
             guard !Task.isCancelled, !showControllers else { return }
             showControls = false
         }
+    }
+}
+
+/// Shown over the last stream frame while an interrupted session is reconnecting,
+/// or after automatic recovery is exhausted so the user can retry or exit.
+private struct PSStreamRecoveryOverlay: View {
+    let consoleName: String
+    let state: PSStreamRecoveryState
+    let onRetry: () -> Void
+    let onExit: () -> Void
+
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        VStack(spacing: 14) {
+            switch state {
+            case .reconnecting(let attempt, let total):
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
+
+                Text(l10n.f("正在重新连接 %@…", consoleName))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+
+                Text(l10n.t("连接中断，正在尝试恢复串流"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+
+                if attempt > 0 {
+                    Text(l10n.f("第 %@ / %@ 次尝试", String(attempt), String(total)))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .monospacedDigit()
+                }
+
+                Button(action: onExit) {
+                    Text(l10n.t("退出串流"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(.horizontal, 22)
+                        .frame(height: 34)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+
+            case .failed(let message, let canRetry):
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+
+                Text(l10n.t("串流已中断"))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+
+                Text(l10n.t(message))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.65))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 10) {
+                    if canRetry {
+                        Button(action: onRetry) {
+                            Text(l10n.t("重新连接"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 22)
+                                .frame(height: 34)
+                                .background(Capsule().fill(Color.appPlayStationBlueBright))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Button(action: onExit) {
+                        Text(l10n.t("退出串流"))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .padding(.horizontal, 22)
+                            .frame(height: 34)
+                            .background(Capsule().fill(Color.white.opacity(0.12)))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 2)
+            }
+        }
+        .frame(minWidth: 300, maxWidth: 420)
+        .padding(.horizontal, 40)
+        .padding(.vertical, 28)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.black.opacity(0.64))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.32), radius: 24, y: 12)
+        .environment(\.colorScheme, .dark)
     }
 }
 

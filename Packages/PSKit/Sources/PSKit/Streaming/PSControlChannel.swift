@@ -13,9 +13,18 @@ final class PSControlChannel: @unchecked Sendable {
         case switchToStream = 0x34
         case login = 0x5
         case loginPINRequest = 0x4
+        case enableDualSenseFeatures = 0x13
+        case dualSenseControl = 0x11
         case heartbeatRequest = 0xfe
         case heartbeatReply = 0x1fe
     }
+
+    /// Chiaki `ctrl_enable_features` payloads for DualSense feature enablement.
+    static let dualSenseEnablePayload = Data([0x00, 0x40, 0x00])
+    static let dualSenseConnectPayload = Data([
+        0xa0, 0xab, 0x51, 0xbd, 0xd1, 0x7e, 0x00, 0x00,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00
+    ])
 
     private let fd: Int32
     private let crypt: PSAuthCrypt
@@ -203,11 +212,14 @@ final class PSControlChannel: @unchecked Sendable {
         }
     }
 
-    /// Mirrors Chiaki's `ctrl_enable_features`: PS5 expects the microphone and display
-    /// device messages before it will send the switch-to-stream acknowledgment.
+    /// Mirrors Chiaki's `ctrl_enable_features`: enable DualSense features, then
+    /// send the microphone and display device messages PS5 expects before it
+    /// will send the switch-to-stream acknowledgment.
     private func enableFeatures() {
         guard !featuresEnabled else { return }
         featuresEnabled = true
+        try? send(messageType: MessageType.enableDualSenseFeatures.rawValue, payload: Self.dualSenseEnablePayload)
+        try? send(messageType: MessageType.dualSenseControl.rawValue, payload: Self.dualSenseConnectPayload)
         let micToggle = Data([0, 1, 1, 89])
         try? send(messageType: 0x36, payload: micToggle)
         try? send(messageType: 0x36, payload: micToggle)

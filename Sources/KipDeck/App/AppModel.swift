@@ -1210,20 +1210,49 @@ final class AppModel {
                 self.psConsolesError = localization.t("当前设备不支持 Metal，无法渲染串流画面。")
                 return
             }
+            let videoCodec = self.settings.resolvedPlayStationVideoCodec
+            let maxBitrateKbps = UInt32(self.settings.playStationMaxBitrate.maxBitrateKbps ?? 15_000)
+            let isToneMappingHDR =
+                videoCodec == .h264
+                && self.settings.playStationHDRToneMappingEnabled
+                && HDRDisplaySupport.anyScreenSupportsHDR
             renderer.setEnhancements(
                 RenderEnhancements(
                     isUpscaling: self.settings.metalFXUpscalingEnabled,
                     sharpening: Float(self.settings.sharpening),
                     fit: .fit,
-                    isToneMappingHDR: false
+                    isToneMappingHDR: isToneMappingHDR
                 )
+            )
+            let frameGenerationEnabled = self.settings.frameGenerationEnabled && FrameGenerationSupport.isSupported
+            renderer.setFrameGenerationEnabled(
+                forThirtyFPSGames: frameGenerationEnabled,
+                forSixtyFPSGames: frameGenerationEnabled
             )
             do {
                 let playback = try PSStreamPlayback(
                     console: console,
                     renderer: renderer,
-                    quality: self.settings.playStationDefaultQuality
+                    quality: self.settings.playStationDefaultQuality,
+                    videoCodec: videoCodec,
+                    maxBitrateKbps: maxBitrateKbps,
+                    onRumble: { [weak self] left, right in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.settings.rumbleEnabled else { return }
+                            if left <= 0 && right <= 0 {
+                                self.controllerHub.stopRumble()
+                            } else {
+                                self.controllerHub.playRumble(
+                                    slot: 0,
+                                    leftMotor: left,
+                                    rightMotor: right,
+                                    duration: .milliseconds(120)
+                                )
+                            }
+                        }
+                    }
                 ) { [weak self] error in
+                    self?.controllerHub.stopRumble()
                     self?.controllerHub.gamepadRouter.setDestination(nil)
                     self?.psStreamPlayback = nil
                     if let error {

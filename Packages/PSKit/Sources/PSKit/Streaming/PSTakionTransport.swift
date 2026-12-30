@@ -14,6 +14,7 @@ enum PSTakionIncoming {
 
 struct PSTakionAVPacket: Sendable {
     let isVideo: Bool
+    let isHaptics: Bool
     let usesNaluInfoStructs: Bool
     let packetIndex: UInt16
     let frameIndex: UInt16
@@ -65,6 +66,11 @@ final class PSTakionTransport: @unchecked Sendable {
     private var receivedChunks: [UInt16: Data] = [:]
     private let sendLock = NSLock()
     private var closed = false
+    private var videoQueue: PSReorderQueue<PSTakionAVPacket>?
+    private var readyVideoPackets: [PSTakionAVPacket] = []
+    private var videoQueueHeadWaitStartUs: UInt64 = 0
+    private var videoQueueHeadWaitSeq: UInt16 = 0
+    private static let videoReorderTimeoutUs: UInt64 = 16_000
 
     init(host: String, port: UInt16) throws {
         let addresses = try PSSocket.resolve(host: host, port: port, sockType: SOCK_DGRAM)
@@ -416,12 +422,25 @@ final class PSTakionTransport: @unchecked Sendable {
     }
 
     /// Receives the next control DATA message or decrypted audio/video packet.
+    /// Video packets are reordered by packetIndex with a short timeout, matching
+    /// Chiaki's Takion AV reorder queue so WiFi jitter doesn't drop usable frames.
     func receiveIncoming(timeoutMilliseconds: Int) throws -> PSTakionIncoming? {
         let deadline = Date().addingTimeInterval(Double(timeoutMilliseconds) / 1000)
         while true {
+            flushVideoQueueWithTimeout()
+            if !readyVideoPackets.isEmpty {
+                return .video(readyVideoPackets.removeFirst())
+            }
             let remaining = Int(deadline.timeIntervalSinceNow * 1000)
             guard remaining > 0 else { return nil }
-            guard let packet = try receiveRaw(timeoutMilliseconds: remaining) else { continue }
+            let waitMs = videoReorderWaitMilliseconds()
+            guard let packet = try receiveRaw(timeoutMilliseconds: max(1, min(remaining, waitMs))) else {
+                flushVideoQueueWithTimeout()
+                if !readyVideoPackets.isEmpty {
+                    return .video(readyVideoPackets.removeFirst())
+                }
+                continue
+            }
             guard packet.count >= 1 + Self.messageHeaderSize else { continue }
             let bytes = [UInt8](packet)
             let baseType = bytes[0] & 0x0f
@@ -479,6 +498,7 @@ final class PSTakionTransport: @unchecked Sendable {
                 if let remoteCrypt {
                     parsed = PSTakionAVPacket(
                         isVideo: parsed.isVideo,
+                        isHaptics: parsed.isHaptics,
                         usesNaluInfoStructs: parsed.usesNaluInfoStructs,
                         packetIndex: parsed.packetIndex,
                         frameIndex: parsed.frameIndex,
@@ -491,9 +511,101 @@ final class PSTakionTransport: @unchecked Sendable {
                         data: remoteCrypt.crypt(keyPosition: keyPos &+ UInt64(PSGKCrypt.blockSize), data: parsed.data)
                     )
                 }
-                return isVideo ? .video(parsed) : .audio(parsed)
+                if isVideo {
+                    enqueueVideoPacket(parsed)
+                    flushVideoQueueWithTimeout()
+                    if !readyVideoPackets.isEmpty {
+                        return .video(readyVideoPackets.removeFirst())
+                    }
+                } else {
+                    return .audio(parsed)
+                }
             }
         }
+    }
+
+    private func enqueueVideoPacket(_ packet: PSTakionAVPacket) {
+        if videoQueue == nil {
+            let begin = packet.packetIndex &- packet.unitIndex
+            let queue = PSReorderQueue<PSTakionAVPacket>(sizeExponent: 6, begin: begin)
+            queue.dropStrategy = .begin
+            videoQueue = queue
+            videoQueueHeadWaitStartUs = 0
+            videoQueueHeadWaitSeq = begin
+        }
+        videoQueue?.push(packet.packetIndex, packet) { _, _ in }
+    }
+
+    private func flushVideoQueueWithTimeout() {
+        let nowUs = DispatchTime.now().uptimeNanoseconds / 1_000
+        var madeProgress = true
+        while madeProgress {
+            madeProgress = false
+            guard let queue = videoQueue else { return }
+            while let item = queue.pull() {
+                readyVideoPackets.append(item.value)
+                madeProgress = true
+            }
+            if madeProgress {
+                videoQueueHeadWaitStartUs = 0
+            }
+            if queue.count == 0 {
+                break
+            }
+            let begin = queue.begin
+            if videoQueueHeadWaitStartUs != 0 && begin != videoQueueHeadWaitSeq {
+                if PSReorderQueue<PSTakionAVPacket>.isNewer(begin, than: videoQueueHeadWaitSeq) {
+                    videoQueueHeadWaitSeq = begin
+                } else {
+                    videoQueueHeadWaitStartUs = nowUs
+                    videoQueueHeadWaitSeq = begin
+                    break
+                }
+            }
+            if videoQueueHeadWaitStartUs == 0 {
+                videoQueueHeadWaitStartUs = nowUs
+                videoQueueHeadWaitSeq = begin
+                break
+            }
+            let elapsed = nowUs >= videoQueueHeadWaitStartUs ? nowUs - videoQueueHeadWaitStartUs : 0
+            if elapsed <= Self.videoReorderTimeoutUs {
+                break
+            }
+            var skipped = 0
+            while skipped < queue.count, queue.peek(index: skipped) == nil {
+                skipped += 1
+            }
+            if skipped >= queue.count {
+                break
+            }
+            queue.skip(skipped) { _, _ in }
+            videoQueueHeadWaitStartUs = 0
+            madeProgress = true
+        }
+    }
+
+    private func videoReorderWaitMilliseconds() -> Int {
+        guard let queue = videoQueue, queue.count > 0 else { return Int.max }
+        guard videoQueueHeadWaitStartUs != 0 else { return 1 }
+        let nowUs = DispatchTime.now().uptimeNanoseconds / 1_000
+        let elapsed = nowUs >= videoQueueHeadWaitStartUs ? nowUs - videoQueueHeadWaitStartUs : 0
+        if elapsed >= Self.videoReorderTimeoutUs {
+            return 1
+        }
+        let remainingUs = Self.videoReorderTimeoutUs - elapsed
+        return max(1, Int((remainingUs + 999) / 1000))
+    }
+
+    /// Reports corrupt/missing frame indices to the console (channel 2).
+    func sendCorruptFrame(start: UInt16, end: UInt16) throws {
+        let message = PSTakionProtobuf.encodeCorruptFrame(start: start, end: end)
+        try sendData(message, channel: 2, chunkFlags: 1)
+    }
+
+    /// Requests an IDR keyframe from the console (channel 2).
+    func sendIDRRequest() throws {
+        let message = PSTakionProtobuf.encodeIDRRequest()
+        try sendData(message, channel: 2, chunkFlags: 1)
     }
 
     private func parseAVPacket(_ packet: Data, isVideo: Bool, keyPos: UInt64) throws -> PSTakionAVPacket {
@@ -516,6 +628,7 @@ final class PSTakionTransport: @unchecked Sendable {
         }
         let codec = bytes[9]
         let adaptive = isVideo ? (bytes[20] >> 5) : 0
+        let isHaptics = !isVideo && bytes.count > 19 && bytes[19] == 0x02
         var offset = 18 // base + 0x11
         if isVideo {
             guard bytes.count >= offset + 3 else { throw PSStreamError.protocolViolation("Takion video packet is truncated.") }
@@ -535,6 +648,7 @@ final class PSTakionTransport: @unchecked Sendable {
         let data = packet.subdata(in: offset..<bytes.count)
         return PSTakionAVPacket(
             isVideo: isVideo,
+            isHaptics: isHaptics,
             usesNaluInfoStructs: usesNaluInfo,
             packetIndex: packetIndex,
             frameIndex: frameIndex,

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import PSKit
 import StreamKit
 import VideoToolbox
 import XboxKit
@@ -85,6 +86,25 @@ enum XboxCodecPreference: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Preferred video codec for PlayStation Remote Play.
+enum PlayStationCodecPreference: String, CaseIterable, Identifiable, Sendable {
+    case h264 = "h264"
+    case h265 = "h265"
+    case automatic = "automatic"
+
+    var id: String { rawValue }
+
+    /// Automatic uses H.265 only when this Mac can decode HEVC in hardware.
+    var resolvedCodec: PSVideoCodec {
+        switch self {
+        case .h264: .h264
+        case .h265: .h265
+        case .automatic:
+            VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) ? .h265 : .h264
+        }
+    }
+}
+
 /// Maximum video bitrate choices exposed in the settings UI.
 enum ConsoleBitrateOption: Int, CaseIterable, Identifiable, Sendable {
     case automatic = 0
@@ -154,6 +174,35 @@ final class SettingsStore {
     /// Video codec preference for XBOX Remote Play; automatic prefers H265 when hardware HEVC decode is available.
     var xboxCodecPreference: XboxCodecPreference {
         didSet { defaults.set(xboxCodecPreference.rawValue, forKey: Keys.xboxCodecPreference) }
+    }
+
+    /// Maximum video bitrate requested from PlayStation Remote Play.
+    var playStationMaxBitrate: ConsoleBitrateOption {
+        didSet { defaults.set(playStationMaxBitrate.rawValue, forKey: Keys.playStationMaxBitrate) }
+    }
+
+    /// Video codec preference for PlayStation Remote Play; automatic prefers H.265 when hardware HEVC decode is available.
+    var playStationCodecPreference: PlayStationCodecPreference {
+        didSet { defaults.set(playStationCodecPreference.rawValue, forKey: Keys.playStationCodecPreference) }
+    }
+
+    /// Requests native HDR from the PS5 when the resolved video codec is H.265.
+    var playStationHDREnabled: Bool {
+        didSet { defaults.set(playStationHDREnabled, forKey: Keys.playStationHDREnabled) }
+    }
+
+    /// Maps the PS H.264 SDR stream into the display's HDR brightness range.
+    var playStationHDRToneMappingEnabled: Bool {
+        didSet { defaults.set(playStationHDRToneMappingEnabled, forKey: Keys.playStationHDRToneMapping) }
+    }
+
+    /// Resolves the codec/HDR combination requested from the PS5 LaunchSpec.
+    var resolvedPlayStationVideoCodec: PSVideoCodec {
+        let codec = playStationCodecPreference.resolvedCodec
+        if codec == .h265, playStationHDREnabled {
+            return .h265HDR
+        }
+        return codec
     }
 
     var metalFXUpscalingEnabled: Bool {
@@ -231,6 +280,10 @@ final class SettingsStore {
     static let defaultPlayStationQuality: ConsoleQualityOption = .automatic
     static let defaultXboxMaxBitrate: ConsoleBitrateOption = .automatic
     static let defaultXboxCodecPreference: XboxCodecPreference = .automatic
+    static let defaultPlayStationCodecPreference: PlayStationCodecPreference = .automatic
+    static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .automatic
+    static let defaultPlayStationHDR = false
+    static let defaultPlayStationHDRToneMapping = false
     static let defaultRumble = true
     static let defaultKeyboardMappingEnabled = true
     static let defaultKeyboardKeyBindings = [KeyboardKeyBinding].kipDeckDefaults
@@ -250,6 +303,16 @@ final class SettingsStore {
     var isPlayStationQualityModified: Bool { playStationDefaultQuality != Self.defaultPlayStationQuality }
     var isXboxMaxBitrateModified: Bool { xboxMaxBitrate != Self.defaultXboxMaxBitrate }
     var isXboxCodecPreferenceModified: Bool { xboxCodecPreference != Self.defaultXboxCodecPreference }
+    var isPlayStationCodecPreferenceModified: Bool {
+        playStationCodecPreference != Self.defaultPlayStationCodecPreference
+    }
+    var isPlayStationMaxBitrateModified: Bool {
+        playStationMaxBitrate != Self.defaultPlayStationMaxBitrate
+    }
+    var isPlayStationHDRModified: Bool { playStationHDREnabled != Self.defaultPlayStationHDR }
+    var isPlayStationHDRToneMappingModified: Bool {
+        playStationHDRToneMappingEnabled != Self.defaultPlayStationHDRToneMapping
+    }
     var isRumbleModified: Bool { rumbleEnabled != Self.defaultRumble }
     var isKeyboardMappingModified: Bool {
         keyboardMappingEnabled != Self.defaultKeyboardMappingEnabled
@@ -277,6 +340,10 @@ final class SettingsStore {
         playStationDefaultQuality = Self.defaultPlayStationQuality
         xboxMaxBitrate = Self.defaultXboxMaxBitrate
         xboxCodecPreference = Self.defaultXboxCodecPreference
+        playStationCodecPreference = Self.defaultPlayStationCodecPreference
+        playStationMaxBitrate = Self.defaultPlayStationMaxBitrate
+        playStationHDREnabled = Self.defaultPlayStationHDR
+        playStationHDRToneMappingEnabled = Self.defaultPlayStationHDRToneMapping
     }
 
     /// Resets only the settings shown on the controller page.
@@ -294,6 +361,10 @@ final class SettingsStore {
         static let playStationDefaultQuality = "settings.playStation.defaultQuality.v2"
         static let xboxMaxBitrate = "settings.xbox.maxBitrate"
         static let xboxCodecPreference = "settings.xbox.codecPreference"
+        static let playStationCodecPreference = "settings.playStation.codecPreference"
+        static let playStationMaxBitrate = "settings.playStation.maxBitrate"
+        static let playStationHDREnabled = "settings.playStation.hdr"
+        static let playStationHDRToneMapping = "settings.playStation.hdrToneMapping"
         static let metalFXUpscaling = "settings.metalFXUpscaling"
         static let frameGeneration = "settings.frameGeneration"
         static let xboxPowerOnWhenStreaming = "settings.xbox.powerOnWhenStreaming"
@@ -317,6 +388,10 @@ final class SettingsStore {
             Keys.playStationDefaultQuality: Self.defaultPlayStationQuality.rawValue,
             Keys.xboxMaxBitrate: Self.defaultXboxMaxBitrate.rawValue,
             Keys.xboxCodecPreference: Self.defaultXboxCodecPreference.rawValue,
+            Keys.playStationCodecPreference: Self.defaultPlayStationCodecPreference.rawValue,
+            Keys.playStationMaxBitrate: Self.defaultPlayStationMaxBitrate.rawValue,
+            Keys.playStationHDREnabled: Self.defaultPlayStationHDR,
+            Keys.playStationHDRToneMapping: Self.defaultPlayStationHDRToneMapping,
             Keys.metalFXUpscaling: Self.defaultMetalFXUpscaling,
             Keys.frameGeneration: Self.defaultFrameGeneration,
             Keys.xboxPowerOnWhenStreaming: Self.defaultXboxPowerOnWhenStreaming,
@@ -343,6 +418,15 @@ final class SettingsStore {
         xboxCodecPreference =
             XboxCodecPreference(rawValue: defaults.string(forKey: Keys.xboxCodecPreference) ?? "")
             ?? .automatic
+        playStationCodecPreference =
+            PlayStationCodecPreference(
+                rawValue: defaults.string(forKey: Keys.playStationCodecPreference) ?? ""
+            ) ?? .automatic
+        playStationMaxBitrate =
+            ConsoleBitrateOption(rawValue: defaults.integer(forKey: Keys.playStationMaxBitrate))
+            ?? .automatic
+        playStationHDREnabled = defaults.bool(forKey: Keys.playStationHDREnabled)
+        playStationHDRToneMappingEnabled = defaults.bool(forKey: Keys.playStationHDRToneMapping)
         metalFXUpscalingEnabled = defaults.bool(forKey: Keys.metalFXUpscaling)
         frameGenerationEnabled = defaults.bool(forKey: Keys.frameGeneration)
         xboxPowerOnWhenStreaming = defaults.bool(forKey: Keys.xboxPowerOnWhenStreaming)

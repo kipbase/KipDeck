@@ -103,6 +103,14 @@ struct AppLocalization: Equatable, Sendable {
         }
     }
 
+    func title(for codec: PlayStationCodecPreference) -> String {
+        switch codec {
+        case .h264: "H264"
+        case .h265: "H265"
+        case .automatic: t("自动")
+        }
+    }
+
     func title(for bitrate: ConsoleBitrateOption) -> String {
         switch bitrate {
         case .automatic: t("自动")
@@ -183,6 +191,9 @@ struct AppLocalization: Equatable, Sendable {
         "自动：由主机根据机型和显示输出决定分辨率。XBOX Series X|S 最高 1440p（主机显示输出设为 1440p 或 4K UHD 时），XBOX One 系列最高 1080p。": "Auto: the console chooses the resolution based on its model and display output. XBOX Series X|S supports up to 1440p (when the console display output is set to 1440p or 4K UHD); XBOX One supports up to 1080p.",
         "HDR 色调映射": "HDR Tone Mapping",
         "把 XBOX 的 SDR 画面映射到显示器 HDR 亮度范围，高光更亮。这是本地转换，不是原生 HDR。": "Maps the XBOX SDR picture into the display's HDR brightness range for brighter highlights. This is a local conversion, not native HDR.",
+        "仅在 H.265 生效。开启后由主机发送原生 HDR 画面。": "Only applies to H.265. When enabled, the console sends a native HDR picture.",
+        "仅在 H.264 生效。把 PlayStation 的 SDR 画面映射到显示器 HDR 亮度范围，高光更亮。这是本地转换，不是原生 HDR。": "Only applies to H.264. Maps the PlayStation SDR picture into the display's HDR brightness range for brighter highlights. This is a local conversion, not native HDR.",
+        "仅在 H.264 生效。未检测到支持 HDR 的显示器，暂不可用。": "Only applies to H.264. No HDR-capable display detected. Currently unavailable.",
         "未检测到支持 HDR 的显示器，暂不可用。": "No HDR-capable display detected. Currently unavailable.",
         "串流时开启主机电源": "Power On Console While Streaming",
         "关闭时直接从待机状态串流，主机电源灯不亮；开启后会先彻底开机再串流，并可能唤醒显示器。": "When off, KipDeck streams directly from standby without turning on the console's power light. When on, KipDeck fully powers on the console before streaming, which may wake the display.",
@@ -262,6 +273,16 @@ struct AppLocalization: Equatable, Sendable {
         "PlayStation 控制通道已断开。": "The PlayStation control channel was disconnected.",
         "PlayStation 串流画面已中断。": "The PlayStation stream stopped receiving video.",
         "PlayStation 串流连接失败。": "PlayStation streaming connection failed.",
+        "PlayStation 主机当前不可达。": "The PlayStation console is currently unreachable.",
+        "等待 PlayStation 画面超时。": "Timed out waiting for PlayStation video.",
+        "PlayStation 视频解码器初始化失败。": "Failed to initialize the PlayStation video decoder.",
+        "PlayStation 视频解码连续失败。": "PlayStation video decoding failed repeatedly.",
+        "串流已中断": "Stream Interrupted",
+        "正在重新连接 %@…": "Reconnecting to %@…",
+        "连接中断，正在尝试恢复串流": "The connection was interrupted. Attempting to restore the stream.",
+        "第 %@ / %@ 次尝试": "Attempt %@ of %@",
+        "重新连接": "Reconnect",
+        "退出串流": "Exit Stream",
         "未检测到手柄。连接手柄到 Mac 后会自动生效。": "No controller detected. Connect a controller to your Mac and it will work automatically.",
         "主机扫描已完成，PlayStation 串流连接还在接入中。": "Console discovery is complete. PlayStation streaming is still being integrated.",
 

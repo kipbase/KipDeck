@@ -291,6 +291,26 @@ public final class ControllerHub {
         return deviceRumble
     }
 
+    /// Plays a short continuous rumble using only the left and right main motors.
+    /// Repeated calls replace the previous pattern, which lets a stream feed
+    /// continuously updated haptic intensities at a modest rate.
+    public func playRumble(
+        slot: UInt8,
+        leftMotor: Float,
+        rightMotor: Float,
+        duration: Duration
+    ) {
+        let effect = VibrationEffect(
+            gamepadIndex: slot,
+            leftMotor: min(1, max(0, leftMotor)),
+            rightMotor: min(1, max(0, rightMotor)),
+            leftTrigger: 0,
+            rightTrigger: 0,
+            duration: duration
+        )
+        playRumble(effect)
+    }
+
     public func testRumble(slot: UInt8) {
         let effect = VibrationEffect(
             gamepadIndex: slot,

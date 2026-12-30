@@ -4,6 +4,8 @@ import SwiftUI
 /// Compact in-stream statistics HUD for PlayStation Remote Play.
 struct PSStreamStatisticsOverlay: View {
     let statistics: PSStreamStatistics
+    let generatedFramesPerSecond: Double?
+    let displayLatencyMs: Double?
     @Environment(\.localization) private var l10n
 
     private struct StatRow {
@@ -46,8 +48,12 @@ struct PSStreamStatisticsOverlay: View {
     private var rows: [StatRow] {
         [
             StatRow(label: l10n.t("分辨率"), value: resolutionText),
+            StatRow(label: l10n.statsCodecLabel, value: statistics.codec ?? "—"),
             StatRow(label: l10n.t("帧率"), value: frameRateText),
             StatRow(label: l10n.t("码率"), value: bitrateText),
+            StatRow(label: l10n.t("解码"), value: durationText(statistics.decodeLatencyMs)),
+            StatRow(label: l10n.t("显示"), value: durationText(displayLatencyMs)),
+            StatRow(label: l10n.t("丢包率"), value: packetLossText),
         ]
     }
 
@@ -58,11 +64,26 @@ struct PSStreamStatisticsOverlay: View {
 
     private var frameRateText: String {
         guard let fps = statistics.framesPerSecond else { return "—" }
-        return "\(Int(fps.rounded())) fps"
+        let input = Int(fps.rounded())
+        if let generated = generatedFramesPerSecond, generated >= 0.5 {
+            let output = Int((fps + generated).rounded())
+            return "\(input) → \(output) fps"
+        }
+        return "\(input) fps"
     }
 
     private var bitrateText: String {
         guard let bitrate = statistics.bitrateMbps else { return "—" }
         return String(format: "%.1f Mbps", bitrate)
+    }
+
+    private var packetLossText: String {
+        guard let loss = statistics.packetLossPercent else { return "—" }
+        return String(format: "%.1f%%", loss)
+    }
+
+    private func durationText(_ milliseconds: Double?) -> String {
+        guard let milliseconds else { return "—" }
+        return l10n.f("%@ 毫秒", String(Int(milliseconds.rounded())))
     }
 }

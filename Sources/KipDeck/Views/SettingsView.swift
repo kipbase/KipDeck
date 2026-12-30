@@ -116,6 +116,13 @@ struct SettingsView: View {
         )
     }
 
+    private var playStationHDRToneMappingBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.playStationHDRToneMappingEnabled && hasHDRDisplay },
+            set: { model.settings.playStationHDRToneMappingEnabled = $0 }
+        )
+    }
+
     private var frameGenerationBinding: Binding<Bool> {
         Binding(
             get: { model.settings.frameGenerationEnabled && FrameGenerationSupport.isSupported },
@@ -383,21 +390,91 @@ struct SettingsView: View {
 
         case .playstation:
             VStack(alignment: .leading, spacing: 8) {
+                Text(l10n.t("编码"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .padding(.horizontal, 4)
+
+                SettingsCard {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsRow(
+                            label: l10n.t("视频编码"),
+                            isModified: settings.isPlayStationCodecPreferenceModified
+                        ) {
+                            Picker("", selection: $settings.playStationCodecPreference) {
+                                ForEach(PlayStationCodecPreference.allCases) { option in
+                                    Text(l10n.title(for: option)).tag(option)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .fixedSize()
+                        }
+
+                        SettingsDivider()
+
+                        SettingsRow(
+                            label: l10n.t("最高码率"),
+                            isModified: settings.isPlayStationMaxBitrateModified
+                        ) {
+                            Picker("", selection: $settings.playStationMaxBitrate) {
+                                ForEach(ConsoleBitrateOption.allCases) { option in
+                                    Text(l10n.title(for: option)).tag(option)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .fixedSize()
+                        }
+                    }
+                }
+
                 Text(l10n.t("画质"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color.appTextSecondary)
                     .padding(.horizontal, 4)
 
                 SettingsCard {
-                    SettingsRow(
-                        label: l10n.t("默认串流画质"),
-                        description: l10n.t("自动：PlayStation 串流最高 1080p，由主机根据网络状况和显示设备选择合适的分辨率。"),
-                        isModified: settings.isPlayStationQualityModified
-                    ) {
-                        QualityPicker(
-                            selection: $settings.playStationDefaultQuality,
-                            options: ConsoleQualityOption.playStationOptions
-                        )
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsRow(
+                            label: l10n.t("默认串流画质"),
+                            description: l10n.t("自动：PlayStation 串流最高 1080p，由主机根据网络状况和显示设备选择合适的分辨率。"),
+                            isModified: settings.isPlayStationQualityModified
+                        ) {
+                            QualityPicker(
+                                selection: $settings.playStationDefaultQuality,
+                                options: ConsoleQualityOption.playStationOptions
+                            )
+                        }
+
+                        SettingsDivider()
+
+                        SettingsRow(
+                            label: "HDR",
+                            description: l10n.t("仅在 H.265 生效。开启后由主机发送原生 HDR 画面。"),
+                            isModified: settings.isPlayStationHDRModified
+                        ) {
+                            Toggle("", isOn: $settings.playStationHDREnabled)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .tint(.appGreen)
+                        }
+
+                        SettingsDivider()
+
+                        SettingsRow(
+                            label: l10n.t("HDR 色调映射"),
+                            description: hasHDRDisplay
+                                ? l10n.t("仅在 H.264 生效。把 PlayStation 的 SDR 画面映射到显示器 HDR 亮度范围，高光更亮。这是本地转换，不是原生 HDR。")
+                                : l10n.t("仅在 H.264 生效。未检测到支持 HDR 的显示器，暂不可用。"),
+                            isModified: settings.isPlayStationHDRToneMappingModified
+                        ) {
+                            Toggle("", isOn: playStationHDRToneMappingBinding)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .tint(.appGreen)
+                                .disabled(!hasHDRDisplay)
+                        }
                     }
                 }
             }

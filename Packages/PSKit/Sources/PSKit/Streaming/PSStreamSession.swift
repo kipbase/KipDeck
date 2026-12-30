@@ -9,11 +9,15 @@ public struct PSStreamConnectInfo: Hashable, Sendable {
     public let host: String
     public let port: UInt16
     public let resolution: PSStreamResolution
+    public let videoCodec: PSVideoCodec
+    public let maxBitrateKbps: UInt32
 
     public init(
         console: PSConsole,
         port: UInt16 = 9295,
-        resolution: PSStreamResolution = .r1080p
+        resolution: PSStreamResolution = .r1080p,
+        videoCodec: PSVideoCodec = .h264,
+        maxBitrateKbps: UInt32 = 15_000
     ) throws {
         guard let host = console.hostAddress?.trimmingCharacters(in: .whitespacesAndNewlines),
               !host.isEmpty else {
@@ -27,6 +31,8 @@ public struct PSStreamConnectInfo: Hashable, Sendable {
         self.host = host
         self.port = port
         self.resolution = resolution
+        self.videoCodec = videoCodec
+        self.maxBitrateKbps = maxBitrateKbps
     }
 }
 
@@ -164,16 +170,17 @@ enum PSSessionInitiation {
 /// The transport is built in stages; session initiation is live, while the
 /// authenticated control channel and Takion video transport are still being
 /// integrated.
-public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink, @unchecked Sendable {
+public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink, PSAudioFrameSink, @unchecked Sendable {
     public let sessionID = UUID()
     public let connectInfo: PSStreamConnectInfo
 
     private let lock = NSLock()
     private var _phase: PSStreamPhase = .idle
     private var _setupStage: PSStreamSetupStage = .preparingSession
-    private var _statistics = PSStreamStatistics()
+    private var _statistics: PSStreamStatistics
     private var videoSink: (any PSVideoFrameSink)?
     private var audioSink: (any PSAudioFrameSink)?
+    private var hapticsSink: (any PSHapticsFrameSink)?
     private var sessionNonce: Data?
     private var handshakeKey: Data?
     private var controlChannel: PSControlChannel?
@@ -182,8 +189,15 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
     private var feedbackTask: Task<Void, Never>?
     private var controlTask: Task<Void, Never>?
     private var controllerSender: PSControllerSender?
+    private var hapticsReceiver: PSHapticsReceiver?
+    private var audioReceiver: PSAudioReceiver?
     private var pendingControllerState = PSControllerState.neutral
     private var videoReceiver: PSVideoReceiver?
+    private let packetStats = PSPacketStats()
+    private let decodeStats = PSDecodeStats()
+    private var lossWindowReceived: UInt64 = 0
+    private var lossWindowLost: UInt64 = 0
+    private var lossWindowStart = Date().timeIntervalSinceReferenceDate
     private var lastFrameTime: TimeInterval?
     private var frameWindowCount = 0
     private var frameWindowStart = Date().timeIntervalSinceReferenceDate
@@ -208,14 +222,23 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
 
     public init(connectInfo: PSStreamConnectInfo) {
         self.connectInfo = connectInfo
+        self._statistics = PSStreamStatistics(codec: connectInfo.videoCodec.displayName)
     }
 
     public convenience init(
         console: PSConsole,
         port: UInt16 = 9295,
-        resolution: PSStreamResolution = .r1080p
+        resolution: PSStreamResolution = .r1080p,
+        videoCodec: PSVideoCodec = .h264,
+        maxBitrateKbps: UInt32 = 15_000
     ) throws {
-        self.init(connectInfo: try PSStreamConnectInfo(console: console, port: port, resolution: resolution))
+        self.init(connectInfo: try PSStreamConnectInfo(
+            console: console,
+            port: port,
+            resolution: resolution,
+            videoCodec: videoCodec,
+            maxBitrateKbps: maxBitrateKbps
+        ))
     }
 
     public func start() async throws {
@@ -285,21 +308,57 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             }
             try Task.checkCancellation()
 
-            let receiver = PSVideoReceiver(streamInfo: setup.streamInfo, sink: self)
+            let receiver = PSVideoReceiver(
+                streamInfo: setup.streamInfo,
+                codec: connectInfo.videoCodec,
+                sink: self
+            )
+            receiver.packetStats = packetStats
+            receiver.decodeStats = decodeStats
+            receiver.onCorruptFrame = { [weak transport] start, end in
+                try? transport?.sendCorruptFrame(start: start, end: end)
+            }
+            receiver.onIDRRequest = { [weak transport] in
+                try? transport?.sendIDRRequest()
+            }
+            receiver.onDecoderError = { [weak self] message in
+                self?.fail(with: .connectionFailed(message))
+            }
             lock.withLock { videoReceiver = receiver }
+            let audioHeaderHex = setup.streamInfo.audioHeader.map { String(format: "%02x", $0) }.joined()
+            let parsedAudioHeader = PSAudioHeader(data: setup.streamInfo.audioHeader)
+            let audioHeader = parsedAudioHeader ?? .fallback
+            PSDebugLog.log("audio header raw=\(audioHeaderHex) parsed=\(parsedAudioHeader != nil) channels=\(audioHeader.channels) bits=\(audioHeader.bits) rate=\(audioHeader.rate) frameSize=\(audioHeader.frameSize)")
+            let audio = PSAudioReceiver(header: audioHeader, sink: self)
+            lock.withLock { audioReceiver = audio }
             setPhase(.waitingForFirstFrame)
             setSetupStage(.waitingForFirstFrame)
 
             let task = Task.detached(priority: .userInitiated) { [weak self, transport] in
                 while !Task.isCancelled {
-                    guard let incoming = try? transport.receiveIncoming(timeoutMilliseconds: 1_000) else { continue }
-                    switch incoming {
-                    case .video(let packet):
-                        self?.recordReceivedBytes(packet.data.count)
-                        self?.dispatchVideo(packet)
-                    case .audio(let packet):
-                        self?.recordReceivedBytes(packet.data.count)
-                    case .data:
+                    do {
+                        guard let incoming = try transport.receiveIncoming(timeoutMilliseconds: 1_000) else {
+                            continue
+                        }
+                        switch incoming {
+                        case .video(let packet):
+                            self?.recordReceivedBytes(packet.data.count)
+                            self?.dispatchVideo(packet)
+                        case .audio(let packet):
+                            self?.recordReceivedBytes(packet.data.count)
+                            if packet.isHaptics {
+                                self?.dispatchHaptics(packet)
+                            } else {
+                                self?.dispatchAudio(packet)
+                            }
+                        case .data:
+                            break
+                        }
+                    } catch {
+                        if Task.isCancelled { break }
+                        PSDebugLog.log("takion receiver stopped: \(error)")
+                        let mapped = Self.mapError(error)
+                        self?.fail(with: mapped)
                         break
                     }
                 }
@@ -314,13 +373,28 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
                 sender.start()
             }
 
-            let feedback = Task.detached(priority: .utility) { [transport] in
+            let feedback = Task.detached(priority: .utility) { [weak self, transport, packetStats] in
                 var tick = 0
                 let heartbeat = PSTakionProtobuf.encode(.heartbeat)
+                // Chiaki clamps reported loss to 5% so the console's adaptive
+                // bitrate doesn't collapse over a transient loss burst.
+                let maxReportedLoss = 0.05
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 200_000_000)
                     guard !Task.isCancelled else { break }
-                    try? transport.sendCongestion(received: 0, lost: 0)
+                    let measured = packetStats.take()
+                    self?.recordPacketLoss(received: measured.received, lost: measured.lost)
+                    var received = measured.received
+                    var lost = measured.lost
+                    let total = received + lost
+                    if total > 0, Double(lost) / Double(total) > maxReportedLoss {
+                        lost = UInt64(Double(total) * maxReportedLoss)
+                        received = total - lost
+                    }
+                    try? transport.sendCongestion(
+                        received: UInt16(truncatingIfNeeded: received),
+                        lost: UInt16(truncatingIfNeeded: lost)
+                    )
                     tick += 1
                     if tick % 5 == 0 {
                         // Chiaki sends a Takion HEARTBEAT once per second.
@@ -340,7 +414,7 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
                         if Task.isCancelled { break }
                         PSDebugLog.log("ctrl listener stopped: \(error)")
                         let failure = (error as? PSStreamError) ?? .connectionFailed("PlayStation 控制通道已断开。")
-                        self?.setPhase(.failed(failure))
+                        self?.fail(with: failure)
                         break
                     }
                 }
@@ -368,6 +442,9 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             sessionID: launchSpecSessionID,
             width: connectInfo.resolution.width,
             height: connectInfo.resolution.height,
+            bandwidthKbps: connectInfo.maxBitrateKbps,
+            videoCodec: connectInfo.videoCodec.launchSpecVideoCodec,
+            dynamicRange: connectInfo.videoCodec.launchSpecDynamicRange,
             handshakeKey: handshakeKey
         )
         guard var launchSpecData = launchSpecJSON.data(using: .utf8) else {
@@ -484,6 +561,8 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             feedbackTask = nil
             controlTask = nil
             controllerSender = nil
+            hapticsReceiver = nil
+            audioReceiver = nil
             videoReceiver = nil
             return (currentChannel, currentTransport, currentTask, currentFeedback, currentControl, currentSender)
         }
@@ -501,6 +580,22 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
         receiver?.handle(packet)
     }
 
+    private func dispatchHaptics(_ packet: PSTakionAVPacket) {
+        let receiver = lock.withLock { hapticsReceiver }
+        receiver?.handle(packet)
+    }
+
+    private func dispatchAudio(_ packet: PSTakionAVPacket) {
+        let receiver = lock.withLock { audioReceiver }
+        receiver?.handle(packet)
+    }
+
+    /// Receives decoded PCM frames from the internal Opus decoder and forwards them to the app sink.
+    public func receive(_ frame: PSAudioFrame) {
+        let sink = lock.withLock { audioSink }
+        sink?.receive(frame)
+    }
+
     private func recordReceivedBytes(_ count: Int) {
         let now = Date().timeIntervalSinceReferenceDate
         lock.lock()
@@ -512,6 +607,24 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             byteWindowStart = now
         }
         lock.unlock()
+    }
+
+    private func recordPacketLoss(received: UInt64, lost: UInt64) {
+        guard received > 0 || lost > 0 else { return }
+        let now = Date().timeIntervalSinceReferenceDate
+        lock.withLock {
+            lossWindowReceived &+= received
+            lossWindowLost &+= lost
+            let elapsed = now - lossWindowStart
+            guard elapsed >= 1 else { return }
+            let total = lossWindowReceived + lossWindowLost
+            if total > 0 {
+                _statistics.packetLossPercent = Double(lossWindowLost) / Double(total) * 100
+            }
+            lossWindowReceived = 0
+            lossWindowLost = 0
+            lossWindowStart = now
+        }
     }
 
     /// Receives decoded frames from the internal H.264 decoder and forwards them to the app sink.
@@ -527,6 +640,9 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             let elapsed = now - frameWindowStart
             if elapsed >= 0.5 {
                 _statistics.framesPerSecond = Double(frameWindowCount) / elapsed
+                if let decodeMs = decodeStats.takeAverageMilliseconds() {
+                    _statistics.decodeLatencyMs = decodeMs
+                }
                 frameWindowCount = 0
                 frameWindowStart = now
             }
@@ -549,6 +665,13 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
         lock.withLock { audioSink = sink }
     }
 
+    public func setHapticsSink(_ sink: (any PSHapticsFrameSink)?) {
+        lock.withLock {
+            hapticsSink = sink
+            hapticsReceiver = sink.map { PSHapticsReceiver(sink: $0) }
+        }
+    }
+
     public func send(_ state: PSControllerState) {
         let sender = lock.withLock { () -> PSControllerSender? in
             pendingControllerState = state
@@ -559,6 +682,23 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
 
     private func setPhase(_ phase: PSStreamPhase) {
         lock.withLock { _phase = phase }
+    }
+
+    /// Records the first terminal failure from a background transport/decoder task
+    /// without overwriting an explicit disconnect or a previous failure.
+    private func fail(with error: PSStreamError) {
+        let applied = lock.withLock { () -> Bool in
+            switch _phase {
+            case .failed, .idle, .disconnecting:
+                return false
+            default:
+                _phase = .failed(error)
+                return true
+            }
+        }
+        if applied {
+            PSDebugLog.log("PS stream failed: \(error)")
+        }
     }
 
     private func setSetupStage(_ stage: PSStreamSetupStage) {

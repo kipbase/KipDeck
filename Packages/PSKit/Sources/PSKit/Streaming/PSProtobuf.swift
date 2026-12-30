@@ -113,9 +113,11 @@ enum PSTakionMessageType: UInt32 {
     case big = 0
     case bang = 1
     case heartbeat = 3
+    case corruptFrame = 5
     case streamInfo = 13
     case streamInfoAck = 14
     case controllerConnection = 21
+    case idrRequest = 25
 }
 
 struct PSTakionStreamInfo: Sendable {
@@ -142,6 +144,7 @@ struct PSTakionBang: Sendable {
 enum PSTakionProtobuf {
     static let bigPayloadField = 2
     static let bangPayloadField = 3
+    static let corruptFramePayloadField = 6
     static let streamInfoPayloadField = 15
     static let controllerConnectionPayloadField = 22
 
@@ -170,6 +173,17 @@ enum PSTakionProtobuf {
         PSProtobuf.writeBytesField(5, ecdhPublicKey, to: &big)
         PSProtobuf.writeBytesField(6, ecdhSignature, to: &big)
         return encode(.big, payloadField: bigPayloadField, payload: big)
+    }
+
+    static func encodeCorruptFrame(start: UInt16, end: UInt16) -> Data {
+        var payload = Data()
+        PSProtobuf.writeVarintField(1, UInt64(start), to: &payload)
+        PSProtobuf.writeVarintField(2, UInt64(end), to: &payload)
+        return encode(.corruptFrame, payloadField: corruptFramePayloadField, payload: payload)
+    }
+
+    static func encodeIDRRequest() -> Data {
+        encode(.idrRequest)
     }
 
     static func encodeControllerConnection(connected: Bool, controllerType: UInt32 = 2) -> Data {
