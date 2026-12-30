@@ -289,7 +289,7 @@ final class PSStreamPlayback {
         renderer: StreamRenderer,
         quality: ConsoleQualityOption = .automatic,
         videoCodec: PSVideoCodec = .h264,
-        maxBitrateKbps: UInt32 = 15_000,
+        maxBitrateKbps: UInt32 = 30_000,
         volume: Float = 1,
         audioOutputDeviceUID: String? = nil,
         onRumble: @escaping @Sendable (Float, Float) -> Void = { _, _ in },

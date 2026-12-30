@@ -117,9 +117,11 @@ enum ConsoleBitrateOption: Int, CaseIterable, Identifiable, Sendable {
 
     var id: Int { rawValue }
 
-    /// `nil` lets the host decide the bitrate.
-    var maxBitrateKbps: Int? {
-        self == .automatic ? nil : rawValue * 1000
+    /// Effective bitrate used by the Automatic option (30 Mbps on both platforms).
+    static let automaticBitrateMbps = 30
+
+    var maxBitrateKbps: Int {
+        (self == .automatic ? Self.automaticBitrateMbps : rawValue) * 1000
     }
 }
 
@@ -288,10 +290,10 @@ final class SettingsStore {
     static let defaultHDRToneMapping = false
     static let defaultXboxQuality: ConsoleQualityOption = .automatic
     static let defaultPlayStationQuality: ConsoleQualityOption = .automatic
-    static let defaultXboxMaxBitrate: ConsoleBitrateOption = .mbps30
+    static let defaultXboxMaxBitrate: ConsoleBitrateOption = .automatic
     static let defaultXboxCodecPreference: XboxCodecPreference = .automatic
     static let defaultPlayStationCodecPreference: PlayStationCodecPreference = .automatic
-    static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .mbps30
+    static let defaultPlayStationMaxBitrate: ConsoleBitrateOption = .automatic
     static let defaultPlayStationHDR = false
     static let defaultPlayStationHDRToneMapping = false
     static let defaultPlayStationVolume = 1.0

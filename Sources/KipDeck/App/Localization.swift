@@ -113,8 +113,10 @@ struct AppLocalization: Equatable, Sendable {
 
     func title(for bitrate: ConsoleBitrateOption) -> String {
         switch bitrate {
-        case .automatic: t("自动")
-        default: "\(bitrate.rawValue) Mbps"
+        case .automatic:
+            return f("自动（%@ Mbps）", String(ConsoleBitrateOption.automaticBitrateMbps))
+        default:
+            return "\(bitrate.rawValue) Mbps"
         }
     }
 
@@ -186,6 +188,7 @@ struct AppLocalization: Equatable, Sendable {
         "编码": "Encoding",
         "视频编码": "Video Codec",
         "最高码率": "Maximum Bitrate",
+        "自动（%@ Mbps）": "Auto (%@ Mbps)",
         "画质": "Quality",
         "默认串流画质": "Default Stream Quality",
         "自动：由主机根据机型和显示输出决定分辨率。XBOX Series X|S 最高 1440p（主机显示输出设为 1440p 或 4K UHD 时），XBOX One 系列最高 1080p。": "Auto: the console chooses the resolution based on its model and display output. XBOX Series X|S supports up to 1440p (when the console display output is set to 1440p or 4K UHD); XBOX One supports up to 1080p.",

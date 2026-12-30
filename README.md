@@ -34,7 +34,7 @@ A native SwiftUI streaming client for XBOX consoles and PlayStation 5 on macOS (
     interpolation support; 60→120 also requires a display with 119Hz or higher)
 - **Streaming settings**:
   - Video codec: H264 / H265 / Automatic
-  - Maximum bitrate: Automatic / 10–80 Mbps
+  - Maximum bitrate: Auto (30 Mbps) / 10–80 Mbps
   - Default stream quality: 720p / 1080p / 1440p / Automatic
   - Power on console when streaming (off by default; when off, KipDeck streams
     directly from Connected Standby)

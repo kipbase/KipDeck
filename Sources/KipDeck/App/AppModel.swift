@@ -1213,7 +1213,7 @@ final class AppModel {
                 return
             }
             let videoCodec = self.settings.resolvedPlayStationVideoCodec
-            let maxBitrateKbps = UInt32(self.settings.playStationMaxBitrate.maxBitrateKbps ?? 15_000)
+            let maxBitrateKbps = UInt32(self.settings.playStationMaxBitrate.maxBitrateKbps)
             let isToneMappingHDR =
                 videoCodec == .h264
                 && self.settings.playStationHDRToneMappingEnabled
