@@ -129,6 +129,12 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
     public var framesDropped: Int?
     public var codec: String?
     public var packetLossPercent: Double?
+    public var audioBitrateMbps: Double?
+    public var audioCodec: String?
+    public var audioSampleRate: Int?
+    public var audioChannels: Int?
+    public var audioConcealedFrames: Int?
+    public var audioLatencyMs: Double?
 
     public init(
         width: Int? = nil,
@@ -140,7 +146,13 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
         packetsLost: Int? = nil,
         framesDropped: Int? = nil,
         codec: String? = nil,
-        packetLossPercent: Double? = nil
+        packetLossPercent: Double? = nil,
+        audioBitrateMbps: Double? = nil,
+        audioCodec: String? = nil,
+        audioSampleRate: Int? = nil,
+        audioChannels: Int? = nil,
+        audioConcealedFrames: Int? = nil,
+        audioLatencyMs: Double? = nil
     ) {
         self.width = width
         self.height = height
@@ -152,6 +164,12 @@ public struct PSStreamStatistics: Codable, Hashable, Sendable {
         self.framesDropped = framesDropped
         self.codec = codec
         self.packetLossPercent = packetLossPercent
+        self.audioBitrateMbps = audioBitrateMbps
+        self.audioCodec = audioCodec
+        self.audioSampleRate = audioSampleRate
+        self.audioChannels = audioChannels
+        self.audioConcealedFrames = audioConcealedFrames
+        self.audioLatencyMs = audioLatencyMs
     }
 }
 

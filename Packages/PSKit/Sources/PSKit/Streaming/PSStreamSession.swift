@@ -202,8 +202,10 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
     private var lastFrameTime: TimeInterval?
     private var frameWindowCount = 0
     private var frameWindowStart = Date().timeIntervalSinceReferenceDate
-    private var byteWindowCount = 0
-    private var byteWindowStart = Date().timeIntervalSinceReferenceDate
+    private var videoByteWindowCount = 0
+    private var videoByteWindowStart = Date().timeIntervalSinceReferenceDate
+    private var audioByteWindowCount = 0
+    private var audioByteWindowStart = Date().timeIntervalSinceReferenceDate
 
     public var phase: PSStreamPhase {
         lock.withLock { _phase }
@@ -330,8 +332,20 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             let parsedAudioHeader = PSAudioHeader(data: setup.streamInfo.audioHeader)
             let audioHeader = parsedAudioHeader ?? .fallback
             PSDebugLog.log("audio header raw=\(audioHeaderHex) parsed=\(parsedAudioHeader != nil) channels=\(audioHeader.channels) bits=\(audioHeader.bits) rate=\(audioHeader.rate) frameSize=\(audioHeader.frameSize)")
-            let audio = PSAudioReceiver(header: audioHeader, sink: self)
-            lock.withLock { audioReceiver = audio }
+            let audio = PSAudioReceiver(
+                header: audioHeader,
+                sink: self,
+                onConcealed: { [weak self] in
+                    self?.recordConcealedAudioFrame()
+                }
+            )
+            lock.withLock {
+                audioReceiver = audio
+                _statistics.audioCodec = "Opus"
+                _statistics.audioSampleRate = Int(audioHeader.rate)
+                _statistics.audioChannels = Int(audioHeader.channels)
+                _statistics.audioConcealedFrames = 0
+            }
             setPhase(.waitingForFirstFrame)
             setSetupStage(.waitingForFirstFrame)
 
@@ -343,13 +357,13 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
                         }
                         switch incoming {
                         case .video(let packet):
-                            self?.recordReceivedBytes(packet.data.count)
+                            self?.recordVideoBytes(packet.data.count)
                             self?.dispatchVideo(packet)
                         case .audio(let packet):
-                            self?.recordReceivedBytes(packet.data.count)
                             if packet.isHaptics {
                                 self?.dispatchHaptics(packet)
                             } else {
+                                self?.recordAudioBytes(packet.data.count)
                                 self?.dispatchAudio(packet)
                             }
                         case .data:
@@ -604,17 +618,36 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
         sink?.receive(frame)
     }
 
-    private func recordReceivedBytes(_ count: Int) {
+    private func recordVideoBytes(_ count: Int) {
         let now = Date().timeIntervalSinceReferenceDate
         lock.lock()
-        byteWindowCount += count
-        let elapsed = now - byteWindowStart
+        videoByteWindowCount += count
+        let elapsed = now - videoByteWindowStart
         if elapsed >= 1 {
-            _statistics.bitrateMbps = Double(byteWindowCount) * 8 / elapsed / 1_000_000
-            byteWindowCount = 0
-            byteWindowStart = now
+            _statistics.bitrateMbps = Double(videoByteWindowCount) * 8 / elapsed / 1_000_000
+            videoByteWindowCount = 0
+            videoByteWindowStart = now
         }
         lock.unlock()
+    }
+
+    private func recordAudioBytes(_ count: Int) {
+        let now = Date().timeIntervalSinceReferenceDate
+        lock.lock()
+        audioByteWindowCount += count
+        let elapsed = now - audioByteWindowStart
+        if elapsed >= 1 {
+            _statistics.audioBitrateMbps = Double(audioByteWindowCount) * 8 / elapsed / 1_000_000
+            audioByteWindowCount = 0
+            audioByteWindowStart = now
+        }
+        lock.unlock()
+    }
+
+    private func recordConcealedAudioFrame() {
+        lock.withLock {
+            _statistics.audioConcealedFrames = (_statistics.audioConcealedFrames ?? 0) + 1
+        }
     }
 
     private func recordPacketLoss(received: UInt64, lost: UInt64) {

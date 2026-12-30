@@ -18,7 +18,9 @@ final class PSAudioReceiver: @unchecked Sendable {
     private let header: PSAudioHeader
     private let decoder: any PSAudioDecoding
     private let sink: any PSAudioFrameSink
+    private let onConcealed: (@Sendable () -> Void)?
     private let lock = NSLock()
+    private let concealer = PSAudioPacketLossConcealer()
 
     private var slots = [Slot](repeating: Slot(), count: PSAudioReceiver.jitterBufferSize)
     private var slotCount = 0
@@ -31,10 +33,12 @@ final class PSAudioReceiver: @unchecked Sendable {
     init(
         header: PSAudioHeader,
         sink: any PSAudioFrameSink,
-        decoder: (any PSAudioDecoding)? = nil
+        decoder: (any PSAudioDecoding)? = nil,
+        onConcealed: (@Sendable () -> Void)? = nil
     ) {
         self.header = header
         self.sink = sink
+        self.onConcealed = onConcealed
         if let decoder {
             self.decoder = decoder
         } else {
@@ -146,8 +150,10 @@ final class PSAudioReceiver: @unchecked Sendable {
         let pcm: Data
         if delivery.isReal, let encoded = delivery.data, let decoded = decoder.decode(encoded), !decoded.isEmpty {
             pcm = decoded
+            concealer.store(decoded, channels: channels)
         } else {
-            pcm = Data(count: silenceSize)
+            pcm = concealer.conceal(byteCount: silenceSize, channels: channels)
+            onConcealed?()
         }
         let frames = pcm.count / max(1, bytesPerFrame)
         let pts = CMTime(

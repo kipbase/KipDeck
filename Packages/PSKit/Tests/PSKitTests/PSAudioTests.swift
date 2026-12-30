@@ -117,7 +117,7 @@ struct PSAudioTests {
         #expect(frames.map { $0.pcm.first } == [4, 5, 6])
     }
 
-    @Test func receiverConcealsMissingFrameWithSilence() {
+    @Test func receiverConcealsMissingFrameInsteadOfSilence() {
         let sink = AudioSinkStub()
         let receiver = PSAudioReceiver(header: header(), sink: sink, decoder: PassthroughAudioDecoder())
 
@@ -127,8 +127,54 @@ struct PSAudioTests {
         receiver.handle(sourcePacket(frameIndex: 4, value: 14))
 
         let frames = sink.captured
-        #expect(frames.map { $0.pcm.first } == [10, 11, 12, 0, 14])
-        #expect(frames[3].pcm == Data(count: 4))
+        #expect(frames.map { $0.pcm.first } == [10, 11, 12, frames[3].pcm.first, 14])
+        #expect(frames[3].pcm.count == 4)
+        #expect(frames[3].pcm != Data(count: 4))
         #expect(frames[3].duration == CMTime(value: 1, timescale: 48_000))
+    }
+
+    @Test func packetLossConcealerFadesRepeatedLossesToSilence() {
+        let concealer = PSAudioPacketLossConcealer()
+        let frame = Data(repeating: 0x10, count: 8)
+        concealer.store(frame, channels: 2)
+
+        let first = concealer.conceal(byteCount: 8, channels: 2)
+        #expect(first != Data(count: 8))
+        var last = first
+        for _ in 0..<6 {
+            last = concealer.conceal(byteCount: 8, channels: 2)
+        }
+        #expect(last == Data(count: 8))
+    }
+
+    @Test func dualSenseHapticsResamplerUpsamplesToQuadrophonic48k() {
+        var resampler = PSDualSenseHapticsResampler()
+        var stereo = Data()
+        for index in 0..<30 {
+            var left = Int16(1000 + index * 10).littleEndian
+            var right = Int16(-1000 - index * 10).littleEndian
+            withUnsafeBytes(of: &left) { stereo.append(contentsOf: $0) }
+            withUnsafeBytes(of: &right) { stereo.append(contentsOf: $0) }
+        }
+
+        let output = resampler.process(stereoPCM: stereo)
+        #expect(output.count > 0)
+        #expect(output.count % MemoryLayout<Int16>.size == 0)
+        #expect(output.count % 8 == 0) // 4-channel Int16 frames
+
+        let samples: [Int16] = output.withUnsafeBytes { raw in
+            (0..<(output.count / 2)).map {
+                Int16(littleEndian: raw.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self))
+            }
+        }
+        #expect(samples[0] == 0)
+        #expect(samples[1] == 0)
+        #expect(samples[2] == 1000)
+        #expect(samples[3] == -1000)
+        #expect(samples.count / 4 >= 460)
+        for frame in 0..<(samples.count / 4) {
+            #expect(samples[frame * 4] == 0)
+            #expect(samples[frame * 4 + 1] == 0)
+        }
     }
 }
