@@ -181,6 +181,7 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
     private var videoSink: (any PSVideoFrameSink)?
     private var audioSink: (any PSAudioFrameSink)?
     private var hapticsSink: (any PSHapticsFrameSink)?
+    private var triggerEffectsHandler: (@Sendable (PSTriggerEffects) -> Void)?
     private var sessionNonce: Data?
     private var handshakeKey: Data?
     private var controlChannel: PSControlChannel?
@@ -353,6 +354,8 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
                             }
                         case .data:
                             break
+                        case .triggerEffects(let effects):
+                            self?.dispatchTriggerEffects(effects)
                         }
                     } catch {
                         if Task.isCancelled { break }
@@ -590,6 +593,11 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
         receiver?.handle(packet)
     }
 
+    private func dispatchTriggerEffects(_ effects: PSTriggerEffects) {
+        let handler = lock.withLock { triggerEffectsHandler }
+        handler?(effects)
+    }
+
     /// Receives decoded PCM frames from the internal Opus decoder and forwards them to the app sink.
     public func receive(_ frame: PSAudioFrame) {
         let sink = lock.withLock { audioSink }
@@ -670,6 +678,11 @@ public final class PSStreamSession: PSStreamSessionControlling, PSVideoFrameSink
             hapticsSink = sink
             hapticsReceiver = sink.map { PSHapticsReceiver(sink: $0) }
         }
+    }
+
+    /// Receives DualSense adaptive-trigger effects delivered over Takion DATA.
+    public func setTriggerEffectsHandler(_ handler: (@Sendable (PSTriggerEffects) -> Void)?) {
+        lock.withLock { triggerEffectsHandler = handler }
     }
 
     public func send(_ state: PSControllerState) {

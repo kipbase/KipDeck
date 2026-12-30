@@ -240,6 +240,7 @@ final class PSStreamPlayback {
     @ObservationIgnored private let hapticsProcessor: PSHapticsRumbleProcessor
     @ObservationIgnored private let audioPlayer = PSAudioPlayer()
     @ObservationIgnored private let sessionSlot = PSStreamSessionSlot()
+    @ObservationIgnored private let onTriggerEffects: @Sendable (PSTriggerEffects) -> Void
     @ObservationIgnored private let onEnd: (String?) -> Void
     @ObservationIgnored private var currentVideoSink: PSRendererVideoSink?
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
@@ -275,11 +276,13 @@ final class PSStreamPlayback {
         videoCodec: PSVideoCodec = .h264,
         maxBitrateKbps: UInt32 = 15_000,
         onRumble: @escaping @Sendable (Float, Float) -> Void = { _, _ in },
+        onTriggerEffects: @escaping @Sendable (PSTriggerEffects) -> Void = { _ in },
         onEnd: @escaping (String?) -> Void
     ) throws {
         self.console = console
         self.renderer = renderer
         self.videoCodec = videoCodec
+        self.onTriggerEffects = onTriggerEffects
         self.onEnd = onEnd
         self.connectInfo = try PSStreamConnectInfo(
             console: console,
@@ -313,6 +316,7 @@ final class PSStreamPlayback {
         currentVideoSink = sink
         session.setVideoSink(sink)
         session.setHapticsSink(hapticsProcessor)
+        session.setTriggerEffectsHandler(onTriggerEffects)
         session.setAudioSink(audioPlayer)
         if let previous = sessionSlot.replace(session) {
             Task { await previous.stop() }
@@ -462,6 +466,7 @@ final class PSStreamPlayback {
         currentVideoSink?.flush()
         currentVideoSink = nil
         audioPlayer.stop()
+        onTriggerEffects(.off)
         return sessionSlot.replace(nil)
     }
 

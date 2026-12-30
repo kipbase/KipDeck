@@ -10,6 +10,7 @@ enum PSTakionIncoming {
     case data(Data)
     case video(PSTakionAVPacket)
     case audio(PSTakionAVPacket)
+    case triggerEffects(PSTriggerEffects)
 }
 
 struct PSTakionAVPacket: Sendable {
@@ -469,7 +470,7 @@ final class PSTakionTransport: @unchecked Sendable {
             switch try receiveIncoming(timeoutMilliseconds: remaining) {
             case .data(let data):
                 return data
-            case .video, .audio, nil:
+            case .video, .audio, .triggerEffects, nil:
                 continue
             }
         }
@@ -526,6 +527,9 @@ final class PSTakionTransport: @unchecked Sendable {
                         receivedChunks[channel] = nil
                         if dataType == 0 {
                             return .data(assembled)
+                        }
+                        if dataType == 11, let effects = PSTriggerEffects(payload: assembled) {
+                            return .triggerEffects(effects)
                         }
                     } else {
                         receivedChunks[channel] = assembled

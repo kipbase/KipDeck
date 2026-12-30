@@ -1250,9 +1250,28 @@ final class AppModel {
                                 )
                             }
                         }
+                    },
+                    onTriggerEffects: { [weak self] effects in
+                        Task { @MainActor [weak self] in
+                            guard let self else { return }
+                            guard self.settings.adaptiveTriggersEnabled else { return }
+                            self.controllerHub.applyTriggerEffects(
+                                GamepadTriggerEffects(
+                                    left: GamepadTriggerEffect(
+                                        mode: effects.left.mode,
+                                        parameters: effects.left.parameters
+                                    ),
+                                    right: GamepadTriggerEffect(
+                                        mode: effects.right.mode,
+                                        parameters: effects.right.parameters
+                                    )
+                                )
+                            )
+                        }
                     }
                 ) { [weak self] error in
                     self?.controllerHub.stopRumble()
+                    self?.controllerHub.clearTriggerEffects()
                     self?.controllerHub.setExtendedInputEnabled(false)
                     self?.controllerHub.gamepadRouter.setDestination(nil)
                     self?.psStreamPlayback = nil

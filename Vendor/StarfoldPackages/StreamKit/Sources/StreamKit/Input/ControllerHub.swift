@@ -355,6 +355,23 @@ public final class ControllerHub {
 
         deviceRumble?.stop()
     }
+
+    /// Applies PS5 adaptive-trigger effects to the DualSense assigned to player 1.
+    /// Controllers that do not support adaptive triggers are ignored.
+    public func applyTriggerEffects(_ effects: GamepadTriggerEffects) {
+        for context in readingContexts.values where context.slot == 0 {
+            guard let dualSense = context.gamepad as? GCDualSenseGamepad else { continue }
+            DualSenseTriggerEffectMapper.apply(effects, to: dualSense)
+        }
+    }
+
+    /// Turns adaptive-trigger effects off on every connected DualSense.
+    public func clearTriggerEffects() {
+        for context in readingContexts.values {
+            guard let dualSense = context.gamepad as? GCDualSenseGamepad else { continue }
+            DualSenseTriggerEffectMapper.apply(.off, to: dualSense)
+        }
+    }
 }
 
 private final class ControllerReadingContext: @unchecked Sendable {

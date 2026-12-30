@@ -243,6 +243,11 @@ final class SettingsStore {
         didSet { defaults.set(rumbleEnabled, forKey: Keys.rumbleEnabled) }
     }
 
+    /// Applies PS5 adaptive-trigger effects to a connected DualSense.
+    var adaptiveTriggersEnabled: Bool {
+        didSet { defaults.set(adaptiveTriggersEnabled, forKey: Keys.adaptiveTriggersEnabled) }
+    }
+
     /// Lets keyboard keys act as a virtual gamepad while streaming.
     var keyboardMappingEnabled: Bool {
         didSet { defaults.set(keyboardMappingEnabled, forKey: Keys.keyboardMappingEnabled) }
@@ -285,6 +290,7 @@ final class SettingsStore {
     static let defaultPlayStationHDR = false
     static let defaultPlayStationHDRToneMapping = false
     static let defaultRumble = true
+    static let defaultAdaptiveTriggers = true
     static let defaultKeyboardMappingEnabled = true
     static let defaultKeyboardKeyBindings = [KeyboardKeyBinding].kipDeckDefaults
 
@@ -314,6 +320,9 @@ final class SettingsStore {
         playStationHDRToneMappingEnabled != Self.defaultPlayStationHDRToneMapping
     }
     var isRumbleModified: Bool { rumbleEnabled != Self.defaultRumble }
+    var isAdaptiveTriggersModified: Bool {
+        adaptiveTriggersEnabled != Self.defaultAdaptiveTriggers
+    }
     var isKeyboardMappingModified: Bool {
         keyboardMappingEnabled != Self.defaultKeyboardMappingEnabled
             || keyboardKeyBindings != Self.defaultKeyboardKeyBindings
@@ -349,6 +358,7 @@ final class SettingsStore {
     /// Resets only the settings shown on the controller page.
     func resetControllerDefaults() {
         rumbleEnabled = Self.defaultRumble
+        adaptiveTriggersEnabled = Self.defaultAdaptiveTriggers
         keyboardMappingEnabled = Self.defaultKeyboardMappingEnabled
         keyboardKeyBindings = Self.defaultKeyboardKeyBindings
     }
@@ -373,6 +383,7 @@ final class SettingsStore {
         static let hideCursor = "settings.hideCursor"
         static let disconnectOnQuit = "settings.disconnectOnQuit"
         static let rumbleEnabled = "settings.rumbleEnabled"
+        static let adaptiveTriggersEnabled = "settings.adaptiveTriggersEnabled"
         static let keyboardMappingEnabled = "settings.keyboardMappingEnabled"
         static let keyboardKeyBindings = "settings.keyboardKeyBindings"
         static let language = "settings.language.v2"
@@ -400,6 +411,7 @@ final class SettingsStore {
             Keys.hideCursor: Self.defaultHideCursor,
             Keys.disconnectOnQuit: Self.defaultDisconnectOnQuit,
             Keys.rumbleEnabled: Self.defaultRumble,
+            Keys.adaptiveTriggersEnabled: Self.defaultAdaptiveTriggers,
             Keys.keyboardMappingEnabled: Self.defaultKeyboardMappingEnabled,
             Keys.language: Self.defaultLanguage.rawValue,
             Keys.theme: Self.defaultTheme.rawValue,
@@ -435,6 +447,7 @@ final class SettingsStore {
         hideCursor = defaults.bool(forKey: Keys.hideCursor)
         disconnectOnQuit = defaults.bool(forKey: Keys.disconnectOnQuit)
         rumbleEnabled = defaults.bool(forKey: Keys.rumbleEnabled)
+        adaptiveTriggersEnabled = defaults.bool(forKey: Keys.adaptiveTriggersEnabled)
         keyboardMappingEnabled = defaults.bool(forKey: Keys.keyboardMappingEnabled)
         if let data = defaults.data(forKey: Keys.keyboardKeyBindings),
            let saved = try? JSONDecoder().decode([KeyboardKeyBinding].self, from: data),
