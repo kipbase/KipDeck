@@ -89,6 +89,14 @@ struct RootView: View {
             PSPairingView()
         case .signedIn:
             MainView()
+                .allowsHitTesting(!model.hasActiveStream)
+                .overlay {
+                    if model.hasActiveStream {
+                        ActiveStreamCover()
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.16), value: model.hasActiveStream)
         }
     }
 
@@ -163,5 +171,39 @@ struct LaunchView: View {
                     .controlSize(.small)
             }
         }
+    }
+}
+
+
+/// Blocks the main window while a stream has its own dedicated window.
+/// The only action available here is returning to that stream window.
+private struct ActiveStreamCover: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+            Color.appBackground.opacity(0.35)
+
+            Button {
+                model.focusStreamWindow()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.up.right.square")
+                    Text(l10n.t("回到串流窗口"))
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(Color.appGreen)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
     }
 }
