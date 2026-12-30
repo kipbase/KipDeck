@@ -599,7 +599,7 @@ struct SettingsView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Color.appTextSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(18)
+                .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
