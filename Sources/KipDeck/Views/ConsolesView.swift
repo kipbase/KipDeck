@@ -114,6 +114,10 @@ struct ConsoleCard: View {
         model.startingConsoleID == console.id
     }
 
+    private var isCoolingDown: Bool {
+        model.isXboxConsoleCoolingDown(console.id)
+    }
+
     private var isOtherStarting: Bool {
         model.startingConsoleID != nil && !isStarting
     }
@@ -142,7 +146,7 @@ struct ConsoleCard: View {
                 model.startStream(console)
             } label: {
                 HStack(spacing: 8) {
-                    if isStarting {
+                    if isStarting || isCoolingDown {
                         ProgressView()
                             .controlSize(.small)
                             .tint(.white)
@@ -155,8 +159,8 @@ struct ConsoleCard: View {
                 .frame(height: 38)
             }
             .buttonStyle(ProminentGreenButtonStyle())
-            .disabled(isStarting || model.startingConsoleID != nil)
-            .opacity(isOtherStarting ? 0.5 : 1)
+            .disabled(isCoolingDown || isStarting || model.startingConsoleID != nil)
+            .opacity(isCoolingDown ? 0.72 : (isOtherStarting ? 0.5 : 1))
             .padding(.top, 16)
 
             Button {
@@ -187,6 +191,7 @@ struct ConsoleCard: View {
     }
 
     private var buttonTitle: String {
+        if isCoolingDown { return l10n.t("正在结束会话…") }
         guard isStarting else { return l10n.t("开始串流") }
         return console.powerState == .on ? l10n.t("正在连接…") : l10n.t("正在唤醒并连接…")
     }
@@ -205,6 +210,15 @@ struct PSConsoleCard: View {
 
     private var isWaking: Bool {
         model.wakingPlayStationConsoleIDs.contains(console.id)
+    }
+
+    private var isCoolingDown: Bool {
+        model.isPlayStationConsoleCoolingDown(console.id)
+    }
+
+    private var buttonTitle: String {
+        if isCoolingDown { return l10n.t("正在结束会话…") }
+        return model.startingConsoleID == console.id ? l10n.t("正在唤醒…") : l10n.t("开始串流")
     }
 
     private var wakeButtonTitle: String {
@@ -269,11 +283,11 @@ struct PSConsoleCard: View {
                 model.startPlayStationStream(console)
             } label: {
                 HStack(spacing: 7) {
-                    if model.startingConsoleID == console.id {
+                    if model.startingConsoleID == console.id || isCoolingDown {
                         ProgressView()
                             .controlSize(.small)
                     }
-                    Text(model.startingConsoleID == console.id ? l10n.t("正在唤醒…") : l10n.t("开始串流"))
+                    Text(buttonTitle)
                 }
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white)
@@ -291,7 +305,8 @@ struct PSConsoleCard: View {
                     }
             }
             .buttonStyle(.plain)
-            .disabled(model.startingConsoleID == console.id)
+            .disabled(isCoolingDown || model.startingConsoleID == console.id)
+            .opacity(isCoolingDown ? 0.72 : 1)
             .padding(.top, 16)
 
             Button {

@@ -373,6 +373,7 @@ struct AppLocalization: Equatable, Sendable {
         "确定要断开当前串流吗？": "Are you sure you want to disconnect the current stream?",
         "断开": "Disconnect",
         "断开后让主机进入待机": "Put Console in Rest Mode After Disconnecting",
+        "正在结束会话…": "Ending session…",
         "调整画面": "Adjust Picture",
         "未检测到手柄。连接 XBOX 手柄后会自动生效。": "No controllers detected. Connect an XBOX controller and it will work automatically.",
         "查看键盘映射": "View Keyboard Mapping",

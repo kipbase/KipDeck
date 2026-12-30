@@ -75,6 +75,10 @@ final class AppModel {
     var pendingPSScanFinished = false
     var wakingConsoleIDs: Set<String> = []
     var wakingPlayStationConsoleIDs: Set<String> = []
+    /// Consoles that just ended a stream stay disabled briefly so the console has
+    /// time to release its remote-play session before another connection starts.
+    var coolingDownXboxConsoleIDs: Set<String> = []
+    var coolingDownPlayStationConsoleIDs: Set<String> = []
     var startingConsoleID: String?
 
     var signInPhase: SignInPhase = .idle
@@ -91,6 +95,9 @@ final class AppModel {
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var psSignInTask: Task<Void, Never>?
     @ObservationIgnored private var psPendingDeviceUniqueID: String?
+    @ObservationIgnored private var reconnectCooldownTasks: [String: Task<Void, Never>] = [:]
+
+    private static let reconnectCooldownDuration: Duration = .seconds(5)
 
     init() {
         settings = SettingsStore()
@@ -914,6 +921,7 @@ final class AppModel {
         streamSession = nil
         psStreamPlayback?.disconnect()
         psStreamPlayback = nil
+        clearReconnectCooldowns()
         self.account = nil
         gamertag = ""
         avatarURL = nil
@@ -1121,6 +1129,7 @@ final class AppModel {
     // MARK: - Streaming
 
     func startStream(_ console: Console) {
+        guard !coolingDownXboxConsoleIDs.contains(console.id) else { return }
         guard let account, startingConsoleID == nil, streamSession == nil else { return }
 
         startingConsoleID = console.id
@@ -1191,7 +1200,9 @@ final class AppModel {
                     runtime: self.runtime,
                     controllerHub: self.controllerHub,
                     rumbleEnabled: { [weak self] in self?.settings.rumbleEnabled ?? true },
-                    onEnd: { [weak self] reason in self?.streamDidEnd(reason) }
+                    onEnd: { [weak self] reason in
+                        self?.streamDidEnd(reason, consoleID: console.id)
+                    }
                 )
 
                 self.streamSession = session
@@ -1205,6 +1216,7 @@ final class AppModel {
     }
 
     func startPlayStationStream(_ console: PSConsole) {
+        guard !coolingDownPlayStationConsoleIDs.contains(console.id) else { return }
         guard startingConsoleID == nil, psStreamPlayback == nil, streamSession == nil else { return }
         guard console.isRegistered else {
             psConsolesError = localization.t("请先配对这台 PlayStation 主机。")
@@ -1320,6 +1332,7 @@ final class AppModel {
                     self?.controllerHub.setExtendedInputEnabled(false)
                     self?.controllerHub.gamepadRouter.setDestination(nil)
                     self?.psStreamPlayback = nil
+                    self?.beginReconnectCooldown(playStationConsoleID: console.id)
                     if let error {
                         self?.streamError = self?.localization.t(error) ?? error
                     }
@@ -1338,12 +1351,52 @@ final class AppModel {
         }
     }
 
-    private func streamDidEnd(_ reason: StreamEndReason) {
+    private func streamDidEnd(_ reason: StreamEndReason, consoleID: String) {
         streamSession = nil
+        beginReconnectCooldown(xboxConsoleID: consoleID)
 
         if case .failed(let message) = reason {
             streamError = message
         }
+    }
+
+    func isXboxConsoleCoolingDown(_ id: String) -> Bool {
+        coolingDownXboxConsoleIDs.contains(id)
+    }
+
+    func isPlayStationConsoleCoolingDown(_ id: String) -> Bool {
+        coolingDownPlayStationConsoleIDs.contains(id)
+    }
+
+    private func beginReconnectCooldown(xboxConsoleID: String) {
+        let taskKey = "xbox:\(xboxConsoleID)"
+        reconnectCooldownTasks[taskKey]?.cancel()
+        coolingDownXboxConsoleIDs.insert(xboxConsoleID)
+        reconnectCooldownTasks[taskKey] = Task { [weak self] in
+            try? await Task.sleep(for: Self.reconnectCooldownDuration)
+            guard !Task.isCancelled else { return }
+            self?.reconnectCooldownTasks[taskKey] = nil
+            self?.coolingDownXboxConsoleIDs.remove(xboxConsoleID)
+        }
+    }
+
+    private func beginReconnectCooldown(playStationConsoleID: String) {
+        let taskKey = "ps:\(playStationConsoleID)"
+        reconnectCooldownTasks[taskKey]?.cancel()
+        coolingDownPlayStationConsoleIDs.insert(playStationConsoleID)
+        reconnectCooldownTasks[taskKey] = Task { [weak self] in
+            try? await Task.sleep(for: Self.reconnectCooldownDuration)
+            guard !Task.isCancelled else { return }
+            self?.reconnectCooldownTasks[taskKey] = nil
+            self?.coolingDownPlayStationConsoleIDs.remove(playStationConsoleID)
+        }
+    }
+
+    private func clearReconnectCooldowns() {
+        reconnectCooldownTasks.values.forEach { $0.cancel() }
+        reconnectCooldownTasks.removeAll()
+        coolingDownXboxConsoleIDs.removeAll()
+        coolingDownPlayStationConsoleIDs.removeAll()
     }
 
     func dismissStreamError() {
