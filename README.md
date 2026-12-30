@@ -2,11 +2,12 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A native SwiftUI streaming client for XBOX consoles on macOS (unofficial).
+A native SwiftUI streaming client for XBOX consoles and PlayStation 5 on macOS (unofficial).
 
-> KipDeck is not affiliated with Microsoft or XBOX. It currently supports XBOX
-> console streaming (xHome) under the same Microsoft account only. xCloud and
-> PlayStation streaming are not supported.
+> KipDeck is not affiliated with Microsoft, XBOX, or Sony. It supports XBOX console
+> streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play
+> on the local network (pair with the console IP and 8-digit PIN). xCloud, PSN
+> remote streaming, and PS4 streaming are not supported.
 
 ## Features
 
@@ -16,6 +17,13 @@ A native SwiftUI streaming client for XBOX consoles on macOS (unofficial).
   wake consoles remotely.
 - **xHome streaming**: Resizable 16:9 stream window with hardware decoding, audio,
   controller input, and rumble feedback.
+- **PlayStation 5 Remote Play**: Local-network PS5 pairing (console IP + 8-digit
+  PIN) and PSN account sign-in; H.264 / H.265 / H.265 HDR video with optional HDR
+  tone mapping for H.264, configurable maximum bitrate, Opus audio with packet-loss
+  concealment, audio volume / output device controls, and audio statistics.
+  DualSense touchpad, motion input, adaptive trigger effects, and raw haptics PCM
+  over the wired controller's USB audio output are supported, with automatic
+  reconnect and network recovery.
 - **Picture enhancements**:
   - MetalFX super resolution
   - Sharpening (Off / Low / Medium / High)
@@ -30,9 +38,10 @@ A native SwiftUI streaming client for XBOX consoles on macOS (unofficial).
   - Default stream quality: 720p / 1080p / 1440p / Automatic
   - Power on console when streaming (off by default; when off, KipDeck streams
     directly from Connected Standby)
-- **In-stream controls**: hover control bar, picture adjustment menu, toggleable
-  statistics overlay (top-left), controller status, read-only keyboard mapping
-  viewer, and `Esc` to disconnect.
+- **In-stream controls**: hover control bar, picture adjustment menu, audio
+  settings popover (volume and output device), toggleable statistics overlay
+  (top-left, including video and audio metrics), controller status, read-only
+  keyboard mapping viewer, and `Esc` to disconnect.
 - **Controllers & keyboard**: Supports system GameController-compatible gamepads,
   rumble test, and editable keyboard mappings; connected controllers work
   automatically.
@@ -130,15 +139,17 @@ You can also create a Release manually on GitHub and upload a locally built zip.
 
 ## Known Limitations
 
-- Only XBOX consoles under the same Microsoft account (xHome) are supported.
-- PlayStation streaming is not implemented yet; the PlayStation tab in Settings is
-  a placeholder.
+- XBOX streaming is limited to consoles under the same Microsoft account (xHome);
+  PlayStation streaming is limited to PS5 consoles on the local network.
+- PSN remote streaming, PS4 streaming, xCloud, multi-account switching, recording,
+  and picture-in-picture are not implemented.
 - HDR tone mapping maps SDR content to the HDR display brightness range; it is not
   native HDR streaming.
 - Frame generation is experimental, adds input latency, and may not work with
   10-bit HDR streams or streams larger than 2560×1440.
-- xCloud, multi-account switching, recording, and picture-in-picture are not
-  implemented.
+- PS5 raw haptics playback requires a wired DualSense whose USB audio device is
+  configured as quadraphonic in Audio MIDI Setup; otherwise it falls back to
+  controller rumble.
 
 ## Contributing
 

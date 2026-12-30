@@ -2,16 +2,18 @@
 
 [English](README.md) | 简体中文
 
-一个面向 macOS 的原生 SwiftUI XBOX 串流客户端（非官方）。
+一个面向 macOS 的原生 SwiftUI XBOX 与 PlayStation 5 串流客户端（非官方）。
 
-> KipDeck 与 Microsoft、XBOX 无关。目前仅支持同一 Microsoft 账号下的 XBOX
-> 主机串流（xHome），不支持 xCloud 云游戏与 PlayStation 串流。
+> KipDeck 与 Microsoft、XBOX、Sony 无关。支持同一 Microsoft 账号下的 XBOX 主机串流
+> （xHome），以及局域网内的 PlayStation 5 远程游玩（Remote Play，使用主机 IP 与 8 位
+> 配对码配对）。暂不支持 xCloud 云游戏、PSN 远程串流与 PS4 串流。
 
 ## 功能
 
 - **账号登录**：Microsoft 设备码授权，凭据保存在系统 Keychain，可自动登录已保存的账号
 - **主机管理**：查看 XBOX 主机型号与状态，支持刷新、远程唤醒
 - **xHome 串流**：16:9 可缩放窗口，硬件解码、音频、手柄输入与震动反馈
+- **PlayStation 5 远程游玩**：局域网 PS5 配对（主机 IP + 8 位配对码）与 PSN 账号登录；支持 H.264 / H.265 / H.265 HDR 视频（H.264 可开启 HDR 色调映射）、可调最高码率、带丢包补偿的 Opus 音频、串流音量 / 音频输出设备切换与音频统计；支持 DualSense 触摸板、陀螺仪、自适应扳机，以及通过有线 DualSense USB 音频输出回放原始触觉 PCM，并支持自动重连与网络切换恢复
 - **画面增强**：
   - MetalFX 超分辨率
   - 锐化（关闭 / 低 / 中 / 高）
@@ -22,7 +24,7 @@
   - 最高码率：自动 / 10–80 Mbps
   - 默认串流画质：720p / 1080p / 1440p / 自动
   - 串流时开启主机电源（默认关闭；关闭时直接从待机状态串流）
-- **串流内控制**：悬浮控制条、画面调整菜单、可切换的统计信息（左上角）、手柄状态、只读键盘映射查看、`Esc` 断开
+- **串流内控制**：悬浮控制条、画面调整菜单、音频设置弹窗（音量与输出设备）、可切换的统计信息（左上角，含画面与音频指标）、手柄状态、只读键盘映射查看、`Esc` 断开
 - **手柄与键盘**：支持系统 GameController 兼容手柄、震动测试、可编辑键盘映射；连接手柄后自动生效
 - **界面**：原生 SwiftUI + Liquid Glass，支持明亮 / 暗黑 / 跟随系统主题，支持简体中文
 
@@ -110,11 +112,11 @@ KipDeck/
 
 ## 已知限制
 
-- 当前仅支持同一 Microsoft 账号下的 XBOX 主机（xHome）
-- PlayStation 串流尚未实现，设置页的 PlayStation 标签目前为占位
+- XBOX 串流仅支持同一 Microsoft 账号下的主机（xHome）；PlayStation 串流仅支持局域网内的 PS5
+- 暂不支持 PSN 远程串流、PS4 串流、xCloud、多账号切换、录制与画中画
 - HDR 色调映射是把 SDR 画面映射到 HDR 显示器亮度范围，不是原生 HDR 串流
 - 帧生成是实验性功能，会增加输入延迟，且 10-bit HDR / 大于 2560×1440 的流可能无法插帧
-- 不支持 xCloud、多账号切换、录制与画中画
+- PS5 原始触觉回放需要有线 DualSense，并在「音频 MIDI 设置」中把其 USB 音频设备配置为四声道；否则会自动回退到手柄震动
 
 ## 参与贡献
 

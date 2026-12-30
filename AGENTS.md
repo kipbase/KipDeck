@@ -4,11 +4,11 @@
 
 ## 项目概况
 
-- macOS 26+ / arm64 / Swift 6 的 SwiftUI 非官方 XBOX（xHome）串流客户端。
+- macOS 26+ / arm64 / Swift 6 的 SwiftUI 非官方 XBOX（xHome）与 PlayStation 5（局域网 Remote Play）串流客户端。
 - 工程由 XcodeGen 生成：`project.yml` → `KipDeck.xcodeproj`，Bundle ID `com.kipbase.KipDeck`，显示名 `KipDeck`，版本 `0.1.0`。
-- 依赖在 `Vendor/StarfoldPackages/`（`XboxKit` 负责认证、主机列表、GSSV 会话；`StreamKit` 负责 WebRTC、解码、输入），来源为 Starfold（MIT）。
-- 当前仅支持 XBOX xHome 串流；PlayStation 串流尚未实现，设置里的 PlayStation 页签为占位。
-- 新增功能时的参考优先级：**优先看 `Vendor/StarfoldPackages`（XboxKit / StreamKit）已经实现或预留的能力**；Starfold 没有覆盖的部分再参考社区项目（如 Geocld/XStreaming），协议层细节以微软官方公告/文档为准。
+- 依赖在 `Vendor/StarfoldPackages/`（`XboxKit` 负责认证、主机列表、GSSV 会话；`StreamKit` 负责 WebRTC、解码、输入），来源为 Starfold（MIT）；PlayStation Remote Play 由 `Packages/PSKit/` 纯 Swift 实现（不引入 Chiaki C 核心、FFmpeg/OpenSSL 等 C 依赖或桥接头文件）。
+- 当前支持 XBOX xHome 串流与 PS5 局域网 Remote Play（PSN 登录、手动 IP + 8 位配对码）；暂不支持 PSN 远程串流、PS4 串流与 xCloud。设置里的 PlayStation 页签包含 PlayStation 编码 / HDR / HDR 色调映射 / 最高码率与默认画质设置。
+- 新增功能时的参考优先级：**优先看 `Vendor/StarfoldPackages`（XboxKit / StreamKit）与 `Packages/PSKit` 已经实现或预留的能力**；没有覆盖的部分可参考社区项目（如 Geocld/XStreaming、Chiaki-ng），协议层细节以官方公告/文档为准。
 
 ## 常用命令
 
@@ -40,7 +40,7 @@ open --env KIPDECK_MOCK_UI=1 --env KIPDECK_MOCK_PAGE=settings-general \
 - **任何界面改动都要同时适配明亮 / 暗黑 / 跟随系统**。主题切换统一由 `RootView.applyAppearance()` 设置 `NSApp.appearance` 与窗口 `appearance` 驱动（`.system` 时为 `nil`），默认跟随系统。不要回退到 `.preferredColorScheme`：它在切回「跟随系统」时不会立即刷新，要等窗口重新激活。
 - 卡片：使用 `.cardBackground(cornerRadius:)`（设置卡片 14，主机卡片 16）；设置页左右留白 36、标题 28pt bold；设置项标签用 `appTextPrimary`，说明文字用 `appTextSecondary` / `appTextTertiary`。
 - 界面文案中的品牌名一律写全大写 **XBOX**（如「连接你的 XBOX」「XBOX 手柄」）；代码标识符（`XboxKit`、`XboxAccount`、`XboxGlyph`、`XboxSeriesX` 等）保持原样，不要改。
-- 设置页「串流」里的平台选项卡是浏览器式标签：等宽占满整行、顶部圆角、底部有基线。「默认串流画质」只属于串流页 XBOX 标签，不在「通用」里；XBOX 和 PlayStation 的画质设置按平台分别存储（`xboxDefaultQuality` / `playStationDefaultQuality`），PlayStation 页签目前留空。
+- 设置页「串流」里的平台选项卡是浏览器式标签：等宽占满整行、顶部圆角、底部有基线。「默认串流画质」按平台分别存储（`xboxDefaultQuality` / `playStationDefaultQuality`），不在「通用」里；PlayStation 标签还包含编码、HDR、HDR 色调映射与最高码率。
 - 设置项应真实生效，不要放纯展示、无实际功能的开关或控件。
 - 某个设置项的解释 / 补充说明小字，必须放在对应设置项所在的 `SettingsCard` 卡片内部（该项下方、卡片内边距之内），不要单独放在卡片外面。
 - 「退出时断开串流」目前只做了 XBOX 的实现（`AppDelegate.applicationShouldTerminate` → `StreamSession.stop()` → `StreamKit` 的 `StreamController.stop()` → `gssvSession.stop()`）；用户明确要求暂不改它。
