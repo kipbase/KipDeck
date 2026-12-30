@@ -83,6 +83,47 @@ enum PSRegistrationProtocol {
         return (Data(payload), crypt)
     }
 
+    /// Builds the encrypted registration payload used over a PSN hole-punching
+    /// RUDP connection. The console supplies `customData1`, `data1` and `data2`
+    /// during session negotiation; no console PIN is involved.
+    static func makePSNPayload(
+        accountID: PSNAccountID,
+        customData1: Data,
+        data1: Data,
+        data2: Data,
+        ambassador: Data = PSRegistrationProtocol.randomAmbassador()
+    ) throws -> (payload: Data, crypt: PSRPCrypt) {
+        var payload = [UInt8](repeating: 0x41, count: payloadPrefixLength)
+        let key0Offset = Int(payload[0x18D] & 0x1F)
+        let key1Offset = Int(payload[0] >> 3)
+
+        let crypt = try PSRPCrypt(
+            psnAmbassador: ambassador,
+            key0Offset: key0Offset,
+            customData1: customData1,
+            data1: data1,
+            data2: data2
+        )
+        let aeropauseBytes = [UInt8](try crypt.aeropausePSN(key1Offset: key1Offset))
+        payload.replaceSubrange(0xC7..<0xCF, with: aeropauseBytes[8..<16])
+        payload.replaceSubrange(0x191..<0x199, with: aeropauseBytes[0..<8])
+
+        let innerHeader = "Client-Type: \(clientTypePS5)\r\n"
+            + "Np-AccountId: \(accountID.base64)\r\n"
+        let encrypted = try crypt.encrypt(Data(innerHeader.utf8), counter: 0)
+        payload.append(contentsOf: encrypted)
+        return (Data(payload), crypt)
+    }
+
+    /// Splits an HTTP response into its head and body.
+    static func splitHTTPResponse(_ data: Data) -> (head: Data, body: Data)? {
+        let delimiter = Data("\r\n\r\n".utf8)
+        guard let range = data.range(of: delimiter) else { return nil }
+        let head = data[..<range.lowerBound]
+        let body = data[range.upperBound...]
+        return (Data(head), Data(body))
+    }
+
     static func parseHTTPResponseHead(_ data: Data) -> (statusCode: Int, headers: [String: String])? {
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             return nil

@@ -656,20 +656,52 @@ final class AppModel {
                 psnAccountID: pending.id
             )
         )
+        return try await finishPendingPlayStationRegistration(
+            registered: registered,
+            account: pending,
+            hostAddress: trimmedHost
+        )
+    }
 
+    /// Pairs a PS5 through PSN hole-punching (remote registration) without
+    /// requiring the console's 8-digit local PIN.
+    func registerPendingPlayStationConsole(remoteDevice: PSNRemoteDevice, hostAddress: String?) async throws -> PSConsole {
+        guard var pending = pendingPSAccount else {
+            throw PSStreamError.authenticationRequired
+        }
+        if pending.tokens.isExpired() {
+            pending.tokens = try await psAccountService.authClient.refresh(pending.tokens)
+        }
+        let service = PSRemoteRegistrationService()
+        let registered = try await service.register(account: pending, device: remoteDevice)
+        return try await finishPendingPlayStationRegistration(
+            registered: registered,
+            account: pending,
+            hostAddress: hostAddress?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        )
+    }
+
+    private func finishPendingPlayStationRegistration(
+        registered: PSRegisteredHost,
+        account pending: PSNAccount,
+        hostAddress: String?
+    ) async throws -> PSConsole {
         let mac = registered.serverMAC
         let existingStored = (try? await psAccountService.consoles(for: pending.id)) ?? []
         var registeredConsoles = existingStored.filter(\.isRegistered)
 
         let console: PSConsole
         if let index = registeredConsoles.firstIndex(where: { existing in
-            existing.macAddress?.caseInsensitiveCompare(mac) == .orderedSame
-                || existing.hostAddress == trimmedHost
+            let sameMAC = existing.macAddress?.caseInsensitiveCompare(mac) == .orderedSame
+            let sameHost = hostAddress.map { existing.hostAddress == $0 } ?? false
+            return sameMAC || sameHost
         }) {
             var updated = registeredConsoles[index]
             updated.registeredHost = registered
             updated.macAddress = mac
-            updated.hostAddress = trimmedHost
+            if let hostAddress, !hostAddress.isEmpty {
+                updated.hostAddress = hostAddress
+            }
             if !registered.serverNickname.isEmpty {
                 updated.name = registered.serverNickname
             }
@@ -683,7 +715,7 @@ final class AppModel {
                 accountID: pending.id,
                 name: registered.serverNickname.isEmpty ? "PlayStation 5" : registered.serverNickname,
                 model: .playStation5,
-                hostAddress: trimmedHost,
+                hostAddress: hostAddress,
                 macAddress: mac,
                 registeredHost: registered
             )
@@ -1441,4 +1473,8 @@ final class AppModel {
             return error.localizedDescription
         }
     }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

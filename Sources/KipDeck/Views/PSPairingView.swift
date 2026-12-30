@@ -8,6 +8,7 @@ struct PSPairingView: View {
     @State private var host = ""
     @State private var pin = ""
     @State private var isRegistering = false
+    @State private var isRemoteRegistering = false
     @State private var errorMessage: String?
     @FocusState private var focusedField: Field?
 
@@ -21,6 +22,7 @@ struct PSPairingView: View {
         let name: String
         let detail: String
         let hostAddress: String?
+        let remoteDevice: PSNRemoteDevice?
     }
 
     private var accountName: String {
@@ -41,7 +43,8 @@ struct PSPairingView: View {
                     id: "psn-\(device.duid)",
                     name: device.name,
                     detail: l10n.t("PSN 账号"),
-                    hostAddress: nil
+                    hostAddress: nil,
+                    remoteDevice: device
                 )
             )
         }
@@ -53,7 +56,8 @@ struct PSPairingView: View {
                     id: results[index].id,
                     name: results[index].name,
                     detail: l10n.t("PSN 账号 · 局域网"),
-                    hostAddress: console.hostAddress
+                    hostAddress: console.hostAddress,
+                    remoteDevice: results[index].remoteDevice
                 )
             } else {
                 indexByName[key] = results.count
@@ -62,7 +66,8 @@ struct PSPairingView: View {
                         id: "lan-\(console.hostAddress)-\(console.name)",
                         name: console.name,
                         detail: l10n.f("局域网 · %@", console.hostAddress),
-                        hostAddress: console.hostAddress
+                        hostAddress: console.hostAddress,
+                        remoteDevice: nil
                     )
                 )
             }
@@ -74,8 +79,12 @@ struct PSPairingView: View {
         host.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var isBusy: Bool {
+        isRegistering || isRemoteRegistering
+    }
+
     private var canSubmit: Bool {
-        !isRegistering
+        !isBusy
             && !trimmedHost.isEmpty
             && pin.count == 8
             && pin.allSatisfy(\.isNumber)
@@ -124,12 +133,12 @@ struct PSPairingView: View {
                         submit()
                     } label: {
                         HStack(spacing: 8) {
-                            if isRegistering {
+                            if isBusy {
                                 ProgressView()
                                     .controlSize(.small)
                                     .tint(.white)
                             }
-                            Text(isRegistering ? l10n.t("正在配对…") : l10n.t("配对并进入"))
+                            Text(isRemoteRegistering ? l10n.t("正在远程注册…") : (isRegistering ? l10n.t("正在配对…") : l10n.t("配对并进入")))
                                 .font(.system(size: 14, weight: .semibold))
                         }
                         .foregroundStyle(.white)
@@ -233,6 +242,12 @@ struct PSPairingView: View {
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.horizontal, 4)
 
+            Text(l10n.t("PSN 账号下的主机可直接远程注册，无需 8 位配对码；也可以填入局域网 IP 使用本地配对。"))
+                .font(.system(size: 11))
+                .foregroundStyle(Color.appTextTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+
             VStack(spacing: 0) {
                 ForEach(Array(candidates.enumerated()), id: \.element.id) { index, candidate in
                     HStack(spacing: 12) {
@@ -249,6 +264,24 @@ struct PSPairingView: View {
                                 .foregroundStyle(Color.appTextSecondary)
                         }
                         Spacer(minLength: 12)
+                        if let device = candidate.remoteDevice {
+                            Button {
+                                submitRemote(device: device, hostAddress: candidate.hostAddress)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    if isRemoteRegistering {
+                                        ProgressView()
+                                            .controlSize(.mini)
+                                    }
+                                    Text(l10n.t("远程注册"))
+                                        .font(.system(size: 11.5, weight: .medium))
+                                }
+                            }
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                            .disabled(isBusy)
+                        }
                         if let address = candidate.hostAddress {
                             Button(l10n.t("填入 IP")) {
                                 host = address
@@ -257,7 +290,8 @@ struct PSPairingView: View {
                             .buttonStyle(.glass)
                             .buttonBorderShape(.capsule)
                             .controlSize(.small)
-                        } else {
+                            .disabled(isBusy)
+                        } else if candidate.remoteDevice == nil {
                             Text(l10n.t("需填写 IP"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(Color.appTextTertiary)
@@ -296,7 +330,7 @@ struct PSPairingView: View {
                             .strokeBorder(Color.appStroke, lineWidth: 1)
                     )
                     .focused($focusedField, equals: .host)
-                    .disabled(isRegistering)
+                    .disabled(isBusy)
                     .onSubmit {
                         focusedField = .pin
                     }
@@ -321,7 +355,7 @@ struct PSPairingView: View {
                             .strokeBorder(Color.appStroke, lineWidth: 1)
                     )
                     .focused($focusedField, equals: .pin)
-                    .disabled(isRegistering)
+                    .disabled(isBusy)
                     .onSubmit {
                         submitIfPossible()
                     }
@@ -365,7 +399,25 @@ struct PSPairingView: View {
             .glassEffect(.regular.interactive(), in: Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(isRegistering)
+        .disabled(isBusy)
+    }
+
+    private func submitRemote(device: PSNRemoteDevice, hostAddress: String?) {
+        guard !isBusy else { return }
+        errorMessage = nil
+        isRemoteRegistering = true
+
+        Task { @MainActor in
+            do {
+                _ = try await model.registerPendingPlayStationConsole(
+                    remoteDevice: device,
+                    hostAddress: hostAddress
+                )
+            } catch {
+                errorMessage = AppModel.message(for: error, localization: l10n)
+                isRemoteRegistering = false
+            }
+        }
     }
 
     private func submitIfPossible() {
