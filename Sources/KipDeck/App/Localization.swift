@@ -200,8 +200,6 @@ struct AppLocalization: Equatable, Sendable {
 
         // MARK: Controller settings
         "震动反馈": "Rumble Feedback",
-        "自适应扳机": "Adaptive Triggers",
-        "在 PS5 串流时，将游戏下发的扳机阻力与振动效果应用到 DualSense。仅在支持自适应扳机的 DualSense 手柄上生效。": "Applies trigger resistance and vibration effects sent by PS5 games to a DualSense while streaming. Only takes effect on DualSense controllers that support adaptive triggers.",
         "开启键盘映射": "Enable Keyboard Mapping",
         "编辑映射": "Edit Mapping",
         "已连接的手柄": "Connected Controllers",

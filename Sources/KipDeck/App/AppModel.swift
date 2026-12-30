@@ -1254,7 +1254,6 @@ final class AppModel {
                     onTriggerEffects: { [weak self] effects in
                         Task { @MainActor [weak self] in
                             guard let self else { return }
-                            guard self.settings.adaptiveTriggersEnabled else { return }
                             self.controllerHub.applyTriggerEffects(
                                 GamepadTriggerEffects(
                                     left: GamepadTriggerEffect(

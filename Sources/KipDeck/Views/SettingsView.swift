@@ -494,30 +494,6 @@ struct SettingsView: View {
                     .toggleStyle(.switch)
                     .tint(.appGreen)
             }
-
-            SettingsDivider()
-
-            SettingsRow(
-                label: l10n.t("自适应扳机"),
-                description: l10n.t("在 PS5 串流时，将游戏下发的扳机阻力与振动效果应用到 DualSense。仅在支持自适应扳机的 DualSense 手柄上生效。"),
-                isModified: settings.isAdaptiveTriggersModified
-            ) {
-                Toggle(
-                    "",
-                    isOn: Binding(
-                        get: { settings.adaptiveTriggersEnabled },
-                        set: { newValue in
-                            settings.adaptiveTriggersEnabled = newValue
-                            if !newValue {
-                                model.controllerHub.clearTriggerEffects()
-                            }
-                        }
-                    )
-                )
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .tint(.appGreen)
-            }
         }
 
         SettingsCard {

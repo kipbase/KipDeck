@@ -321,22 +321,6 @@ struct PSStreamView: View {
             .toggleStyle(.switch)
             .controlSize(.mini)
             .tint(.appGreen)
-
-            Toggle(
-                l10n.t("自适应扳机"),
-                isOn: Binding(
-                    get: { model.settings.adaptiveTriggersEnabled },
-                    set: { newValue in
-                        model.settings.adaptiveTriggersEnabled = newValue
-                        if !newValue {
-                            model.controllerHub.clearTriggerEffects()
-                        }
-                    }
-                )
-            )
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .tint(.appGreen)
         }
         .padding(14)
         .frame(width: 260)
