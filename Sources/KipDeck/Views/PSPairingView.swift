@@ -373,6 +373,8 @@ struct PSPairingView: View {
                     systemImage: "playstation.logo"
                 )
                 Text(l10n.t("如果 PS5 和电脑不在同一网段，请填写 PS5 的局域网 IP 地址，并确保电脑可以访问该地址。"))
+                Text(l10n.t("目前仅支持配对 PS5；不支持 PS4 / PS4 Pro。"))
+                    .foregroundStyle(Color.appTextSecondary)
             }
             .font(.system(size: 11.5))
             .foregroundStyle(Color.appTextTertiary)

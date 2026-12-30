@@ -18,7 +18,7 @@ public enum PSRegistrationError: Error, Equatable, Sendable, LocalizedError {
         case .invalidConsolePIN:
             return "The console login PIN must be 4 digits."
         case .unsupportedModel(let model):
-            return "Local PIN registration is not implemented for \(model.rawValue) yet."
+            return "Local PIN registration is not supported for \(model.rawValue)."
         case .searchFailed(let message):
             return "Could not find the console for registration: \(message)"
         case .connectionFailed(let message):

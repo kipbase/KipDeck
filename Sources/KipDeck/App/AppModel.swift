@@ -187,15 +187,6 @@ final class AppModel {
                 mac: "AA:BB:CC:DD:EE:01",
                 seed: 0x11
             ),
-            mockPSConsole(
-                accountID: firstID,
-                id: "ps4-sky-0002",
-                name: "SkyRunner_PS · PS4",
-                model: .playStation4,
-                host: "192.168.1.51",
-                mac: "AA:BB:CC:DD:EE:02",
-                seed: 0x12
-            ),
         ]
 
         let secondConsoles = [
@@ -207,15 +198,6 @@ final class AppModel {
                 host: "192.168.1.60",
                 mac: "AA:BB:CC:DD:EE:11",
                 seed: 0x21
-            ),
-            mockPSConsole(
-                accountID: secondID,
-                id: "ps4pro-night-0002",
-                name: "NightRider_PS · PS4 Pro",
-                model: .playStation4Pro,
-                host: "192.168.1.61",
-                mac: "AA:BB:CC:DD:EE:12",
-                seed: 0x22
             ),
         ]
 
@@ -633,7 +615,7 @@ final class AppModel {
         do {
             let client = PSLocalDiscoveryClient(
                 timeout: .seconds(3.5),
-                models: [.playStation5, .playStation4]
+                models: [.playStation5]
             )
             let discovered = try await client.discover(timeout: .seconds(3.5))
             guard !Task.isCancelled, pendingPSAccount?.id == pending.id else { return }
@@ -1219,6 +1201,10 @@ final class AppModel {
     }
 
     func startPlayStationStream(_ console: PSConsole) {
+        guard console.model == .playStation5 else {
+            psConsolesError = localization.t("当前不支持 PS4 / PS4 Pro 串流，仅支持 PlayStation 5。")
+            return
+        }
         guard !coolingDownPlayStationConsoleIDs.contains(console.id) else { return }
         guard startingConsoleID == nil, psStreamPlayback == nil, streamSession == nil else { return }
         guard console.isRegistered else {
@@ -1544,7 +1530,7 @@ final class AppModel {
             case .invalidConsolePIN:
                 return localization.t("主机登录 PIN 必须是 4 位数字。")
             case let .unsupportedModel(model):
-                return localization.f("当前仅支持 PS5 本地配对，暂不支持 %@。", model.rawValue)
+                return localization.f("当前仅支持 PS5 本地配对，不支持 %@。", model.rawValue)
             case .timedOut:
                 return localization.t("连接 PS5 超时，请确认主机与电脑网络互通，并保持在配对页面。")
             case .cancelled:

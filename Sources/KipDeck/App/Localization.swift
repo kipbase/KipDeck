@@ -215,7 +215,7 @@ struct AppLocalization: Equatable, Sendable {
         // MARK: About
         "版本 %@": "Version %@",
         "非官方 XBOX 串流客户端，与 Microsoft、XBOX 无关。": "An unofficial XBOX streaming client. Not affiliated with Microsoft or XBOX.",
-        "当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；暂不支持 XBOX Cloud Gaming（xCloud）、PSN 远程串流与 PS4 串流。": "This version supports XBOX console streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play on the local network. XBOX Cloud Gaming (xCloud), PSN remote streaming, and PS4 streaming are not supported yet.",
+        "当前支持同一 Microsoft 账号下的 XBOX 主机串流（xHome），以及 PlayStation 5 局域网远程游玩（Remote Play）；不支持 PS4（含 PS4 Pro）、XBOX Cloud Gaming（xCloud）与 PSN 远程串流。": "This version supports XBOX console streaming (xHome) under the same Microsoft account and PlayStation 5 Remote Play on the local network. PS4 (including PS4 Pro) streaming, XBOX Cloud Gaming (xCloud), and PSN remote streaming are not supported.",
         "串流协议与 WebRTC 传输基于 Starfold 的 XboxKit、StreamKit（MIT License）以及 LiveKit WebRTC。": "Streaming protocol and WebRTC transport are based on Starfold's XboxKit and StreamKit (MIT License) and LiveKit WebRTC.",
         "PlayStation Remote Play 由纯 Swift 实现的 PSKit 提供，参考了 Chiaki-ng 的协议细节（不包含其 C 核心）。": "PlayStation Remote Play is implemented in pure Swift by PSKit, using protocol details from Chiaki-ng without its C core.",
 
@@ -463,7 +463,9 @@ struct AppLocalization: Equatable, Sendable {
         "查找 PlayStation 主机失败：%@": "Failed to find the PlayStation console: %@",
         "配对码必须是 8 位数字。": "The pairing PIN must be exactly 8 digits.",
         "主机登录 PIN 必须是 4 位数字。": "The console sign-in PIN must be exactly 4 digits.",
-        "当前仅支持 PS5 本地配对，暂不支持 %@。": "Only PS5 local pairing is supported right now; %@ is not supported yet.",
+        "当前仅支持 PS5 本地配对，不支持 %@。": "Only PS5 local pairing is supported; %@ is not supported.",
+        "目前仅支持配对 PS5；不支持 PS4 / PS4 Pro。": "Only PS5 pairing is supported; PS4 and PS4 Pro are not supported.",
+        "当前不支持 PS4 / PS4 Pro 串流，仅支持 PlayStation 5。": "PS4 and PS4 Pro streaming are not supported; only PlayStation 5 is supported.",
         "连接 PS5 超时，请确认主机与电脑网络互通，并保持在配对页面。": "Connecting to the PS5 timed out. Make sure the console and this Mac can reach each other and keep the pairing screen open.",
         "配对已取消。": "Pairing was cancelled.",
         "连接 PS5 失败：%@": "Failed to connect to the PS5: %@",
