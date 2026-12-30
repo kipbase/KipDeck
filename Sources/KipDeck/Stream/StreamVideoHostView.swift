@@ -22,9 +22,8 @@ final class StreamVideoHostView: NSView {
         super.init(frame: .zero)
 
         wantsLayer = true
-        layer?.backgroundColor = NSColor.black.cgColor
-        layer?.addSublayer(renderer.systemVideoPresenter.layer)
         layerContentsRedrawPolicy = .never
+        attachVideoLayerIfNeeded()
     }
 
     @available(*, unavailable)
@@ -34,6 +33,11 @@ final class StreamVideoHostView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+
+        // A dedicated NSWindow may create this view before AppKit has made its
+        // backing layer, so make sure the presenter layer is attached once the
+        // view joins a window (otherwise decoded frames render to a black view).
+        attachVideoLayerIfNeeded()
 
         refreshLink?.invalidate()
         refreshLink = nil
@@ -78,6 +82,7 @@ final class StreamVideoHostView: NSView {
     override func layout() {
         super.layout()
 
+        attachVideoLayerIfNeeded()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         renderer.systemVideoPresenter.layer.frame = bounds
@@ -92,11 +97,23 @@ final class StreamVideoHostView: NSView {
     }
 
     func reattachVideo() {
-        layer?.addSublayer(renderer.systemVideoPresenter.layer)
+        attachVideoLayerIfNeeded()
         updateDisplayRefreshRate()
         needsLayout = true
         layoutSubtreeIfNeeded()
         updateDrawableSize()
+    }
+
+    private func attachVideoLayerIfNeeded() {
+        wantsLayer = true
+        guard let hostLayer = layer else { return }
+        hostLayer.backgroundColor = NSColor.black.cgColor
+        let videoLayer = renderer.systemVideoPresenter.layer
+        if videoLayer.superlayer !== hostLayer {
+            videoLayer.removeFromSuperlayer()
+            hostLayer.addSublayer(videoLayer)
+        }
+        videoLayer.frame = bounds
     }
 
     private func updateDrawableSize() {

@@ -33,6 +33,7 @@ final class StreamWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
 
         let hostingView = NSHostingView(rootView: StreamWindowView().environment(model))
+        hostingView.wantsLayer = true
         hostingView.autoresizingMask = [.width, .height]
         window.contentView = hostingView
         window.setContentSize(Self.defaultContentSize)
