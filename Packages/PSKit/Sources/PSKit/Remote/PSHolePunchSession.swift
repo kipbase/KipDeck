@@ -46,6 +46,7 @@ private final class PSOneShotThrowingContinuation<T: Sendable>: @unchecked Senda
 }
 
 private func holePunchLog(_ message: String) {
+    guard ProcessInfo.processInfo.environment["KIPDECK_PSN_DEBUG"] == "1" else { return }
     let line = "\(Date().timeIntervalSince1970) [holepunch] \(message)\n"
     let url = URL(fileURLWithPath: "/tmp/kipdeck-holepunch.log")
     if let data = line.data(using: .utf8) {
@@ -733,14 +734,49 @@ final class PSHolePunchSession: @unchecked Sendable {
         // Probe the console's candidates on the single local UDP socket.
         let sock = try ensureControlSocket()
         let selected = try probeCandidates(consoleCandidates: req.candidates, socket: sock)
+        // Chiaki keeps answering follow-up 88-byte probe requests for a short
+        // window before and after ACCEPT; the console expects this before it
+        // starts speaking RUDP on the control socket.
+        drainProbeRequests(socket: sock, consoleCandidate: selected, timeoutMs: 1000)
 
         try await sendAccept(selected: selected)
         let acceptMessage = try await waitForSessionMessage(actions: ["ACCEPT"], timeout: 30)
         try await httpSendSessionMessage(action: "RESULT", reqID: acceptMessage.reqID, error: 0, connRequest: nil)
+        drainProbeRequests(socket: sock, consoleCandidate: selected, timeoutMs: 1000)
 
         selectedCandidate = selected
         withStateLock { ctrlFD = sock }
         await deleteSession()
+    }
+
+    private func drainProbeRequests(socket: Int32, consoleCandidate: PSCandidate, timeoutMs: Int32 = 1000) {
+        while true {
+            var pfd = pollfd(fd: socket, events: Int16(POLLIN), revents: 0)
+            let ready = poll(&pfd, 1, timeoutMs)
+            if ready <= 0 { return }
+            var buffer = [UInt8](repeating: 0, count: 128)
+            let n = Darwin.recv(socket, &buffer, buffer.count, 0)
+            if n < 0 {
+                if errno == EINTR { continue }
+                return
+            }
+            guard n == 88 else { continue }
+            let msgType = UInt32(buffer[0]) << 24 | UInt32(buffer[1]) << 16 | UInt32(buffer[2]) << 8 | UInt32(buffer[3])
+            guard msgType == 0x06000000 else { continue }
+            let response = Self.probePacket(
+                type: 0x07000000,
+                requestID: Data(buffer[0x4B..<0x50]),
+                sidLocal: sidLocal,
+                sidConsole: sidConsole,
+                hashedLocal: hashedIDLocal,
+                hashedConsole: hashedIDConsole,
+                peerAddr: consoleCandidate
+            )
+            _ = response.withUnsafeBytes { raw in
+                Darwin.send(socket, raw.baseAddress!, response.count, 0)
+            }
+            holePunchLog("answered follow-up console probe request")
+        }
     }
 
     private func ensureControlSocket() throws -> Int32 {
