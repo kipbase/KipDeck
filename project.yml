@@ -14,6 +14,8 @@ packages:
     path: Vendor/StarfoldPackages/StreamKit
   PSKit:
     path: Packages/PSKit
+  KipControllerTester:
+    path: ../KipControllerTester
 
 settings:
   base:
@@ -67,3 +69,7 @@ targets:
         product: StreamKit
       - package: PSKit
         product: PSKit
+      - package: KipControllerTester
+        product: KipControllerTesterCore
+      - package: KipControllerTester
+        product: KipControllerTesterUI

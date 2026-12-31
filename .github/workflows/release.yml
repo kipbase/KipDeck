@@ -18,6 +18,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Checkout KipControllerTester (local Swift package dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: kipbase/KipControllerTester
+          path: ../KipControllerTester
+
       - name: Install XcodeGen
         run: brew install xcodegen
 

@@ -30,11 +30,14 @@ public final class ControllerHub {
     private let log = Logger(category: .controllers)
 
     private var controllerSlots: [ObjectIdentifier: UInt8] = [:]
+    private var controllers: [ObjectIdentifier: GCController] = [:]
     private var readingContexts: [ObjectIdentifier: ControllerReadingContext] = [:]
     private var touchControllerID: ObjectIdentifier?
     private var rumblePlayers: [ObjectIdentifier: RumblePlayer] = [:]
     private var deviceRumble: RumblePlayer?
     private var observers: [NSObjectProtocol] = []
+    private let stateObservers = ControllerStateObserverRegistry()
+    private var controllersObservers: [UUID: ControllersObserver] = [:]
 
     public init(controllerRouting: ControllerRouting, touchControllerCategory: String? = nil) {
         let gamepadRouter = GamepadRouter(controllerRouting: controllerRouting)
@@ -105,11 +108,14 @@ public final class ControllerHub {
         }
 
         xboxButtonSettings.setControllerConnected(!controllerSlots.isEmpty)
+
+        notifyControllersChanged()
     }
 
     private func detach(_ id: ObjectIdentifier) {
         guard let slot = controllerSlots.removeValue(forKey: id) else { return }
 
+        controllers[id] = nil
         readingContexts.removeValue(forKey: id)?.motion?.sensorsActive = false
         rumblePlayers[id]?.stop()
         rumblePlayers[id] = nil
@@ -175,6 +181,7 @@ public final class ControllerHub {
         else { return }
 
         controllerSlots[id] = slot
+        controllers[id] = controller
 
         startReading(gamepad, of: controller, slot: slot)
 
@@ -208,10 +215,12 @@ public final class ControllerHub {
         controller.handlerQueue = inputQueue
 
         let context = ControllerReadingContext(
+            controllerID: ObjectIdentifier(controller),
             slot: slot,
             destination: inputDestination,
             gamepad: gamepad,
-            motion: controller.motion
+            motion: controller.motion,
+            stateObservers: stateObservers
         )
         readingContexts[ObjectIdentifier(controller)] = context
         context.installHandlers()
@@ -252,6 +261,102 @@ public final class ControllerHub {
 
     public func checkControllers() {
         syncControllers()
+    }
+
+    // MARK: - Host integration (embedded controller tester)
+
+    /// Called on the controller input queue for every fresh input sample of an attached controller.
+    public typealias ControllerStateObserver = @Sendable (_ controllerID: ConnectedController.ID, _ state: GamepadState) -> Void
+
+    /// Called on the main actor whenever the connected-controller list or its metadata changes.
+    public typealias ControllersObserver = @MainActor (_ controllers: [ConnectedController]) -> Void
+
+    /// The `GCController` backing a connected controller while it stays attached.
+    public func controller(for id: ConnectedController.ID) -> GCController? {
+        controllers[id]
+    }
+
+    /// Registers a raw state observer without taking over `GCController` input handlers.
+    /// Returns a token used to remove the observer again.
+    public func addStateObserver(_ observer: @escaping ControllerStateObserver) -> UUID {
+        stateObservers.add(observer)
+    }
+
+    public func removeStateObserver(_ token: UUID) {
+        stateObservers.remove(token)
+    }
+
+    /// Registers a connected-controller list observer. The observer is invoked immediately
+    /// with the current list and again on every connect / disconnect / metadata refresh.
+    public func addControllersObserver(_ observer: @escaping ControllersObserver) -> UUID {
+        let token = UUID()
+        controllersObservers[token] = observer
+        observer(connectedControllers)
+        return token
+    }
+
+    public func removeControllersObserver(_ token: UUID) {
+        controllersObservers[token] = nil
+    }
+
+    private func notifyControllersChanged() {
+        guard !controllersObservers.isEmpty else { return }
+        let snapshot = connectedControllers
+        for observer in controllersObservers.values {
+            observer(snapshot)
+        }
+    }
+
+    /// Actuator locations the given controller can drive independently.
+    public func supportedRumbleLocations(for controllerID: ConnectedController.ID) -> Set<RumbleLocation> {
+        guard let player = rumblePlayers[controllerID] else { return [] }
+        let localities = player.supportedLocalities
+        guard !localities.isEmpty else { return [] }
+
+        var locations: Set<RumbleLocation> = [.whole]
+        if localities.contains(.leftHandle) { locations.insert(.leftHandle) }
+        if localities.contains(.rightHandle) { locations.insert(.rightHandle) }
+        if localities.contains(.leftTrigger) { locations.insert(.leftTrigger) }
+        if localities.contains(.rightTrigger) { locations.insert(.rightTrigger) }
+        return locations
+    }
+
+    /// Plays a test vibration on one controller at one actuator location.
+    @discardableResult
+    public func playRumble(
+        controllerID: ConnectedController.ID,
+        location: RumbleLocation,
+        intensity: Float,
+        duration: Duration
+    ) -> Bool {
+        guard let player = rumblePlayers[controllerID] else { return false }
+
+        switch location {
+        case .whole:
+            let effect = VibrationEffect(
+                gamepadIndex: controllerSlots[controllerID] ?? 0,
+                leftMotor: intensity,
+                rightMotor: intensity,
+                leftTrigger: 0,
+                rightTrigger: 0,
+                duration: duration
+            )
+            player.play(effect)
+            return true
+        case .leftHandle, .rightHandle, .leftTrigger, .rightTrigger:
+            return player.play(locality: location.locality, intensity: intensity, duration: duration)
+        }
+    }
+
+    public func stopRumble(controllerID: ConnectedController.ID, location: RumbleLocation) {
+        guard let player = rumblePlayers[controllerID] else { return }
+
+        switch location {
+        case .whole:
+            player.stop()
+        case .leftHandle, .rightHandle, .leftTrigger, .rightTrigger:
+            player.stop(locality: location.locality)
+        }
     }
 
     /// Enables DualSense touchpad/motion capture only while a destination that
@@ -374,22 +479,51 @@ public final class ControllerHub {
     }
 }
 
+private final class ControllerStateObserverRegistry: @unchecked Sendable {
+    private let lock = NSLock()
+    private var observers: [UUID: ControllerHub.ControllerStateObserver] = [:]
+
+    func add(_ observer: @escaping ControllerHub.ControllerStateObserver) -> UUID {
+        let token = UUID()
+        lock.withLock { observers[token] = observer }
+        return token
+    }
+
+    func remove(_ token: UUID) {
+        lock.withLock { observers[token] = nil }
+    }
+
+    func notify(_ controllerID: ObjectIdentifier, state: GamepadState) {
+        let current = lock.withLock { Array(observers.values) }
+        guard !current.isEmpty else { return }
+        for observer in current {
+            observer(controllerID, state)
+        }
+    }
+}
+
 private final class ControllerReadingContext: @unchecked Sendable {
+    let controllerID: ObjectIdentifier
     let slot: UInt8
     let destination: ControllerInputDestination
     let gamepad: GCExtendedGamepad
     let motion: GCMotion?
+    let stateObservers: ControllerStateObserverRegistry
 
     init(
+        controllerID: ObjectIdentifier,
         slot: UInt8,
         destination: ControllerInputDestination,
         gamepad: GCExtendedGamepad,
-        motion: GCMotion?
+        motion: GCMotion?,
+        stateObservers: ControllerStateObserverRegistry
     ) {
+        self.controllerID = controllerID
         self.slot = slot
         self.destination = destination
         self.gamepad = gamepad
         self.motion = motion
+        self.stateObservers = stateObservers
     }
 
     func attachInitialState() {
@@ -422,7 +556,9 @@ private final class ControllerReadingContext: @unchecked Sendable {
     }
 
     func publish() {
-        destination.update(slot: slot, state: GamepadState(reading: gamepad, motion: motion))
+        let state = GamepadState(reading: gamepad, motion: motion)
+        destination.update(slot: slot, state: state)
+        stateObservers.notify(controllerID, state: state)
     }
 
     private func installTouchpadHandlers(

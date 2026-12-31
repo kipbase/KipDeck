@@ -82,6 +82,44 @@ final class RumblePlayer {
         hapticEngines[.default] = engine
     }
 
+    /// Actuator localities this controller exposes an engine for.
+    var supportedLocalities: Set<GCHapticsLocality> {
+        Set(hapticEngines.keys)
+    }
+
+    /// Plays a short continuous vibration on one actuator locality only.
+    @discardableResult
+    func play(locality: GCHapticsLocality, intensity: Float, duration: Duration) -> Bool {
+        guard let engine = hapticEngines[locality] else { return false }
+
+        try? patternPlayers[locality]?.stop(atTime: CHHapticTimeImmediate)
+        patternPlayers[locality] = nil
+
+        let clampedIntensity = min(max(intensity, 0), 1)
+        let clampedDuration = max(duration / .seconds(1), 0.05)
+        guard clampedIntensity > 0.01 else { return true }
+
+        let events = [
+            CHHapticEvent(
+                eventType: .hapticContinuous,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: clampedIntensity),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness(at: locality)),
+                ],
+                relativeTime: 0,
+                duration: clampedDuration
+            ),
+        ]
+        guard let pattern = try? CHHapticPattern(events: events, parameters: []) else { return false }
+
+        patternPlayers[locality] = start(pattern, on: engine)
+        return patternPlayers[locality] != nil
+    }
+
+    func stop(locality: GCHapticsLocality) {
+        try? patternPlayers.removeValue(forKey: locality)?.stop(atTime: CHHapticTimeImmediate)
+    }
+
     func play(_ effect: VibrationEffect) {
         for (locality, engine) in hapticEngines {
             try? patternPlayers[locality]?.stop(atTime: CHHapticTimeImmediate)
