@@ -890,7 +890,7 @@ struct ControllerTesterCard: View {
     /// 911 (default content width) − sidebar (226) − divider (1) − 2 × 36 padding
     /// − 2 × 16 spacing = 3 × 193.
     static let width: CGFloat = 193
-    static let height: CGFloat = 220
+    static let height: CGFloat = 226
     static let spacing: CGFloat = 16
 
     @Environment(AppModel.self) private var model
@@ -908,7 +908,7 @@ struct ControllerTesterCard: View {
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .padding(.top, 13)
+                .padding(.top, 16)
 
             Text(metaText)
                 .font(.system(size: 11))
@@ -935,7 +935,7 @@ struct ControllerTesterCard: View {
             .buttonBorderShape(.capsule)
         }
         .padding(.horizontal, 14)
-        .padding(.top, 14)
+        .padding(.top, 18)
         .padding(.bottom, 14)
         .frame(width: Self.width, height: Self.height, alignment: .top)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
