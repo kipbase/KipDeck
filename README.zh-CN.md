@@ -38,8 +38,8 @@
 
 ## 下载安装
 
-1. 前往 [Releases](../../releases/latest) 下载最新的 `KipDeck-<版本号>.zip`
-2. 解压后把 `KipDeck.app` 拖到「应用程序」
+1. 前往 [Releases](../../releases/latest) 下载最新的 `KipDeck-<版本号>.dmg`
+2. 打开磁盘映像，把 `KipDeck.app` 拖到「应用程序」
 3. 首次打开如果被 macOS 阻止，右键点击 App 选择「打开」，或到「系统设置 → 隐私与安全性」中允许打开
 
 首次启动会请求「本地网络」权限，请允许，否则无法发现和连接主机。
@@ -100,7 +100,7 @@ KipDeck/
 
 ## 发布版本
 
-推送形如 `v*` 的标签后，GitHub Actions 会自动构建 App、打包 zip 并生成校验文件，然后创建 GitHub Release：
+推送形如 `v*` 的标签后，GitHub Actions 会自动构建 App、打包 DMG 并生成校验文件，然后创建 GitHub Release：
 
 ```bash
 ./scripts/release.sh prepare patch   # 或 minor / major；更新版本号和 CHANGELOG
@@ -108,7 +108,7 @@ KipDeck/
 ./scripts/release.sh publish         # 提交、打 vX.Y.Z 标签并推送分支和标签
 ```
 
-也可以在 GitHub 页面手动创建 Release 并上传本地构建的 zip。
+也可以在 GitHub 页面手动创建 Release 并上传本地构建的 DMG。
 
 ## 已知限制
 

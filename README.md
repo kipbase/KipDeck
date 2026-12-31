@@ -59,9 +59,9 @@ A native SwiftUI streaming client for XBOX consoles and PlayStation 5 on macOS (
 
 ## Download
 
-1. Download the latest `KipDeck-<version>.zip` from
+1. Download the latest `KipDeck-<version>.dmg` from
    [Releases](../../releases/latest).
-2. Unzip it and move `KipDeck.app` to Applications.
+2. Open the disk image and drag `KipDeck.app` to Applications.
 3. If macOS blocks the first launch, right-click the app and choose **Open**, or
    allow it in **System Settings → Privacy & Security**.
 
@@ -127,7 +127,7 @@ KipDeck/
 
 ## Releasing
 
-Pushing a `v*` tag triggers GitHub Actions to build the app, package a zip with a
+Pushing a `v*` tag triggers GitHub Actions to build the app, package a DMG with a
 checksum, and create a GitHub Release:
 
 ```bash
@@ -136,7 +136,7 @@ checksum, and create a GitHub Release:
 ./scripts/release.sh publish         # commit, tag vX.Y.Z, push branch and tag
 ```
 
-You can also create a Release manually on GitHub and upload a locally built zip.
+You can also create a Release manually on GitHub and upload a locally built DMG.
 
 ## Known Limitations
 

@@ -9,38 +9,49 @@ permissions:
   contents: write
 
 jobs:
-  build-and-release:
-    runs-on: macos-latest
+  release:
+    name: Build DMG and publish release
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        uses: actions/checkout@v5
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Build app
+      - name: Build app (ad-hoc signed)
         env:
           KIPDECK_VERSION: ${{ github.ref_name }}
           KIPDECK_BUILD_NUMBER: ${{ github.run_number }}
           KIPDECK_SIGN_IDENTITY: "-"
         run: ./scripts/build.sh
 
-      - name: Package app
+      - name: Package DMG
         run: |
+          set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          ditto -c -k --keepParent dist/KipDeck.app "dist/KipDeck-${VERSION}.zip"
-          shasum -a 256 "dist/KipDeck-${VERSION}.zip" > "dist/KipDeck-${VERSION}.zip.sha256"
+          STAGING="dist/dmg-staging"
+          rm -rf "$STAGING"
+          mkdir -p "$STAGING"
+          cp -R dist/KipDeck.app "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create \
+            -volname "KipDeck" \
+            -srcfolder "$STAGING" \
+            -ov -format UDZO \
+            "dist/KipDeck-${VERSION}.dmg"
+          (cd dist && shasum -a 256 "KipDeck-${VERSION}.dmg" \
+            > "KipDeck-${VERSION}.dmg.sha256")
 
       - name: Create GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
-            "dist/KipDeck-${VERSION}.zip" \
-            "dist/KipDeck-${VERSION}.zip.sha256" \
+            "dist/KipDeck-${VERSION}.dmg" \
+            "dist/KipDeck-${VERSION}.dmg.sha256" \
             --title "KipDeck ${VERSION}" \
             --generate-notes
