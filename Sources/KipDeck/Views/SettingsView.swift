@@ -901,14 +901,14 @@ struct ControllerTesterCard: View {
         VStack(spacing: 0) {
             artworkView
                 .frame(maxWidth: .infinity)
-                .frame(height: 104)
+                .frame(height: 96)
 
             Text(item.name)
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .padding(.top, 10)
+                .padding(.top, 13)
 
             Text(metaText)
                 .font(.system(size: 11))
@@ -917,7 +917,7 @@ struct ControllerTesterCard: View {
                 .lineLimit(1)
                 .padding(.top, 3)
 
-            Spacer(minLength: 10)
+            Spacer(minLength: 14)
 
             Button {
                 if let connected = item.connected {
