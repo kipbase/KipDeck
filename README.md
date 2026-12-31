@@ -84,13 +84,13 @@ open dist/KipDeck.app
 
 `scripts/build.sh` does the following:
 
-1. Generates the Xcode project with `xcodegen generate`
+1. Generates the Xcode project with `./scripts/generate.sh` (uses a sibling `../KipControllerTester` checkout when present, otherwise fetches it from GitHub as a Swift package)
 2. Builds the Release configuration with `xcodebuild`
 3. Copies the app to `dist/KipDeck.app`
 4. Signs with a local signing identity when available, otherwise falls back to
    ad-hoc signing
 
-You can also run `xcodegen generate` and open `KipDeck.xcodeproj` in Xcode.
+You can also run `./scripts/generate.sh` and open the generated `KipDeck.xcodeproj` in Xcode.
 
 Optional environment variables:
 

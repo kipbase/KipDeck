@@ -15,7 +15,8 @@ packages:
   PSKit:
     path: Packages/PSKit
   KipControllerTester:
-    path: ../KipControllerTester
+    url: ${KIP_CONTROLLER_TESTER_URL}
+    branch: main
 
 settings:
   base:

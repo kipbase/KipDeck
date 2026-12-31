@@ -4,28 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# 内置手柄测试工具是同级的本地 Swift Package（project.yml 引用 ../KipControllerTester）。
-# 只拉了 KipDeck、本地还没有 tester 时，自动从 GitHub 获取，保证直接打包可用。
-TESTER_DIR="$(dirname "$(pwd)")/KipControllerTester"
-if [ ! -f "$TESTER_DIR/Package.swift" ]; then
-  if [ -d "$TESTER_DIR" ] && [ -n "$(ls -A "$TESTER_DIR" 2>/dev/null)" ]; then
-    echo "错误：$TESTER_DIR 已存在但不是有效的 KipControllerTester 仓库，请手动处理后再构建" >&2
-    exit 1
-  fi
-  echo "==> 未找到同级 KipControllerTester，正在从 GitHub 获取"
-  if [ -d "$TESTER_DIR" ]; then
-    rmdir "$TESTER_DIR"
-  fi
-  git clone --depth 1 https://github.com/kipbase/KipControllerTester.git "$TESTER_DIR"
-fi
-
-if ! command -v xcodegen >/dev/null 2>&1; then
-  echo "缺少 xcodegen，请先执行: brew install xcodegen" >&2
-  exit 1
-fi
-
-echo "==> 生成 Xcode 工程"
-xcodegen generate
+./scripts/generate.sh
 
 PROJECT_VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*\(.*\)$/\1/p' project.yml | head -1 | tr -d '"')"
 PROJECT_BUILD_NUMBER="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION:[[:space:]]*\(.*\)$/\1/p' project.yml | head -1 | tr -d '"')"

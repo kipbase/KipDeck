@@ -58,12 +58,12 @@ open dist/KipDeck.app
 
 `scripts/build.sh` 会执行：
 
-1. `xcodegen generate` 生成 Xcode 工程
+1. `./scripts/generate.sh` 生成 Xcode 工程（同级存在 `../KipControllerTester` 时用本地仓库，否则作为 Swift Package 从 GitHub 获取）
 2. `xcodebuild` 构建 Release
 3. 拷贝到 `dist/KipDeck.app`
 4. 优先使用本机签名证书，找不到证书时回退为 ad-hoc 签名
 
-也可以先执行 `xcodegen generate`，然后直接用 Xcode 打开 `KipDeck.xcodeproj` 运行。
+也可以先执行 `./scripts/generate.sh`，然后用 Xcode 打开生成的 `KipDeck.xcodeproj` 运行。
 
 可选环境变量：
 
