@@ -7,7 +7,7 @@
 - macOS 26+ / arm64 / Swift 6 的 SwiftUI 非官方 XBOX（xHome）与 PlayStation 5（局域网 Remote Play）串流客户端。
 - 工程由 XcodeGen 生成：`project.yml` → `KipDeck.xcodeproj`，Bundle ID `com.kipbase.KipDeck`，显示名 `KipDeck`，版本 `0.1.0`。
 - 依赖在 `Vendor/StarfoldPackages/`（`XboxKit` 负责认证、主机列表、GSSV 会话；`StreamKit` 负责 WebRTC、解码、输入），来源为 Starfold（MIT）；PlayStation Remote Play 由 `Packages/PSKit/` 纯 Swift 实现（不引入 Chiaki C 核心、FFmpeg/OpenSSL 等 C 依赖或桥接头文件）。
-- 内置手柄测试工具通过本地 Swift Package 引用同级仓库 `../KipControllerTester`（产品 `KipControllerTesterCore` / `KipControllerTesterUI`）；本地构建前需保证 `/Users/kipbase/KipControllerTester` 存在，CI 在 release.yml 里 checkout 到 `../KipControllerTester`。输入桥接在 `Sources/KipDeck/Controller/ControllerHubInputProvider.swift`，不抢 `GCController.valueChangedHandler`；窗口/卡片 UI 未接入前该适配器暂无调用方。
+- 内置手柄测试工具通过本地 Swift Package 引用同级目录 `../KipControllerTester`（产品 `KipControllerTesterCore` / `KipControllerTesterUI`，源码来自独立仓库 `kipbase/KipControllerTester`）。本地开发直接改同级仓库即可被 `./scripts/build.sh` 带上；如果同级目录不存在，`build.sh` 会自动从 GitHub 克隆（所以只拉 KipDeck 也能打包，前提是 tester 的改动已推到 GitHub `main`）。CI 无需单独 checkout，同样由 `build.sh` 自动获取。输入桥接在 `Sources/KipDeck/Controller/ControllerHubInputProvider.swift`，不抢 `GCController.valueChangedHandler`。
 - 当前支持 XBOX xHome 串流与 PS5 局域网 Remote Play（PSN 登录、手动 IP + 8 位配对码）；明确不支持 PS4 / PS4 Pro 串流（无真机验证条件，不再作为待实现功能），暂不支持 PSN 远程串流与 xCloud。Xbox One / One S / One X 尚未真机验证，串流时会自动回退为 H.264 且请求画质上限 1080p。设置里的 PlayStation 页签包含 PlayStation 编码 / HDR / HDR 色调映射 / 最高码率与默认画质设置。
 - 新增功能时的参考优先级：**优先看 `Vendor/StarfoldPackages`（XboxKit / StreamKit）与 `Packages/PSKit` 已经实现或预留的能力**；没有覆盖的部分可参考社区项目（如 Geocld/XStreaming、Chiaki-ng），协议层细节以官方公告/文档为准。
 
