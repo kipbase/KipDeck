@@ -890,7 +890,7 @@ struct ControllerTesterCard: View {
     /// 911 (default content width) − sidebar (226) − divider (1) − 2 × 36 padding
     /// − 2 × 16 spacing = 3 × 193.
     static let width: CGFloat = 193
-    static let height: CGFloat = 226
+    static let height: CGFloat = 214
     static let spacing: CGFloat = 16
 
     @Environment(AppModel.self) private var model
@@ -901,7 +901,7 @@ struct ControllerTesterCard: View {
         VStack(spacing: 0) {
             artworkView
                 .frame(maxWidth: .infinity)
-                .frame(height: 96)
+                .frame(height: 84)
 
             Text(item.name)
                 .font(.system(size: 13.5, weight: .semibold))
