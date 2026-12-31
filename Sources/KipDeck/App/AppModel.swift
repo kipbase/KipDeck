@@ -117,12 +117,86 @@ final class AppModel {
 
     // MARK: - Embedded controller tester
 
+    /// Items shown as cards on the 手柄 settings page.
+    var controllerSettingsItems: [ControllerSettingsItem] {
+        var items: [ControllerSettingsItem] = controllerHub.connectedControllers.map { controller in
+            ControllerSettingsItem(
+                id: ControllerHubInputProvider.deviceID(for: controller.id),
+                name: controller.name,
+                slot: controller.slot,
+                batteryLevel: controller.batteryLevel,
+                connected: controller,
+                model: controllerModel(for: controller),
+                previewMock: nil
+            )
+        }
+
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KIPDECK_MOCK_UI"] == "1" {
+            let l10n = AppLocalization(language: settings.language.resolved)
+            let mocks: [(
+                id: String,
+                name: String,
+                battery: Float,
+                model: ControllerModel,
+                make: @MainActor () -> MockControllerInputProvider
+            )] = [
+                ("mock-xsx", l10n.t("Xbox 无线手柄"), 0.82, .xboxSeriesX, {
+                    let provider = MockControllerInputProvider.xboxSeriesX()
+                    provider.demoStyle = .animated
+                    return provider
+                }),
+                ("mock-dualsense", l10n.t("DualSense 无线手柄"), 0.64, .dualSense, {
+                    let provider = MockControllerInputProvider.dualSense()
+                    provider.demoStyle = .animated
+                    return provider
+                }),
+                ("mock-switchpro", l10n.t("Nintendo Switch Pro 手柄"), 0.78, .switchPro, {
+                    let provider = MockControllerInputProvider.switchPro()
+                    provider.demoStyle = .animated
+                    return provider
+                }),
+            ]
+            let baseSlot = items.count
+            for (index, mock) in mocks.enumerated() {
+                items.append(
+                    ControllerSettingsItem(
+                        id: mock.id,
+                        name: mock.name,
+                        slot: UInt8(min(baseSlot + index, 3)),
+                        batteryLevel: mock.battery,
+                        connected: nil,
+                        model: mock.model,
+                        previewMock: ControllerSettingsItem.MockPreview(makeProvider: mock.make)
+                    )
+                )
+            }
+        }
+        #endif
+
+        return items
+    }
+
+    private func controllerModel(for controller: ConnectedController) -> ControllerModel? {
+        guard let gcController = controllerHub.controller(for: controller.id) else { return nil }
+        return GameControllerDeviceInspector.deviceInfo(for: gcController).model
+    }
+
     /// Opens (or brings forward) the KipControllerTester window for one controller.
     func showControllerTester(for controller: ConnectedController) {
         if controllerTesterWindows == nil {
             controllerTesterWindows = ControllerTesterWindowController(model: self)
         }
         controllerTesterWindows?.show(for: controller)
+    }
+
+    /// Preview-mode only: opens the tester window with a mock provider.
+    func showPreviewControllerTester(for item: ControllerSettingsItem) {
+        guard let preview = item.previewMock else { return }
+        if controllerTesterWindows == nil {
+            controllerTesterWindows = ControllerTesterWindowController(model: self)
+        }
+        controllerTesterWindows?.showPreview(item: item, preview: preview)
     }
 
     /// Passes KipDeck's current language setting to the embedded tester UI.

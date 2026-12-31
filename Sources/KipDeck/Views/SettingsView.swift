@@ -524,7 +524,7 @@ struct SettingsView: View {
     }
 
     private var connectedControllersSection: some View {
-        let controllers = model.controllerHub.connectedControllers
+        let controllers = model.controllerSettingsItems
 
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
@@ -572,8 +572,8 @@ struct SettingsView: View {
                         alignment: .leading,
                         spacing: ControllerTesterCard.spacing
                     ) {
-                        ForEach(controllers) { controller in
-                            ControllerTesterCard(controller: controller)
+                        ForEach(controllers) { item in
+                            ControllerTesterCard(item: item)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -866,6 +866,23 @@ private struct QualityPicker: View {
 }
 
 
+/// Card display model for the 手柄 settings page. `connected` is set for real controllers;
+/// preview mode (DEBUG, `KIPDECK_MOCK_UI=1`) additionally appends mock controllers that
+/// only provide a `previewMock` provider for the test window.
+struct ControllerSettingsItem: Identifiable {
+    struct MockPreview {
+        let makeProvider: @MainActor () -> MockControllerInputProvider
+    }
+
+    let id: String
+    let name: String
+    let slot: UInt8
+    let batteryLevel: Float?
+    let connected: ConnectedController?
+    let model: ControllerModel?
+    let previewMock: MockPreview?
+}
+
 /// One glass card per connected controller on the 手柄 settings page. Tapping the
 /// full-width button opens the embedded KipControllerTester window for that controller.
 struct ControllerTesterCard: View {
@@ -878,7 +895,7 @@ struct ControllerTesterCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.localization) private var l10n
-    let controller: ConnectedController
+    let item: ControllerSettingsItem
 
     var body: some View {
         VStack(spacing: 0) {
@@ -886,7 +903,7 @@ struct ControllerTesterCard: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 104)
 
-            Text(controller.name)
+            Text(item.name)
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)
@@ -903,7 +920,11 @@ struct ControllerTesterCard: View {
             Spacer(minLength: 10)
 
             Button {
-                model.showControllerTester(for: controller)
+                if let connected = item.connected {
+                    model.showControllerTester(for: connected)
+                } else if item.previewMock != nil {
+                    model.showPreviewControllerTester(for: item)
+                }
             } label: {
                 Text(l10n.t("测试手柄"))
                     .font(.system(size: 12.5, weight: .semibold))
@@ -921,8 +942,8 @@ struct ControllerTesterCard: View {
     }
 
     private var metaText: String {
-        let player = l10n.f("玩家 %@", String(Int(controller.slot) + 1))
-        guard let battery = controller.batteryLevel else { return player }
+        let player = l10n.f("玩家 %@", String(Int(item.slot) + 1))
+        guard let battery = item.batteryLevel else { return player }
         return "\(player) · \(Int((battery * 100).rounded()))%"
     }
 
@@ -941,10 +962,7 @@ struct ControllerTesterCard: View {
     }
 
     private var artworkImage: NSImage? {
-        guard let gcController = model.controllerHub.controller(for: controller.id) else {
-            return nil
-        }
-        let info = GameControllerDeviceInspector.deviceInfo(for: gcController)
-        return ControllerArt.Kind.artwork(for: info.model).image()
+        guard let model = item.model else { return nil }
+        return ControllerArt.Kind.artwork(for: model).image()
     }
 }

@@ -11,12 +11,12 @@ import SwiftUI
 final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
     private struct Entry {
         let window: NSWindow
-        let provider: ControllerHubInputProvider
+        let provider: any ControllerInputProvider
         let controllerName: String
     }
 
     private weak var model: AppModel?
-    private var entries: [ConnectedController.ID: Entry] = [:]
+    private var entries: [String: Entry] = [:]
 
     private static let contentSize = NSSize(width: 960, height: 640)
 
@@ -26,7 +26,37 @@ final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
     }
 
     func show(for controller: ConnectedController) {
-        if let entry = entries[controller.id] {
+        let deviceID = ControllerHubInputProvider.deviceID(for: controller.id)
+        showWindow(
+            key: deviceID,
+            deviceID: deviceID,
+            controllerName: controller.name
+        ) { [weak self] in
+            guard let self, let hub = self.model?.controllerHub else {
+                return MockControllerInputProvider()
+            }
+            return ControllerHubInputProvider(hub: hub, controllerID: controller.id)
+        }
+    }
+
+    /// Preview-mode only: opens the tester panel with a mock input provider.
+    func showPreview(item: ControllerSettingsItem, preview: ControllerSettingsItem.MockPreview) {
+        showWindow(
+            key: item.id,
+            deviceID: item.id,
+            controllerName: item.name
+        ) {
+            preview.makeProvider()
+        }
+    }
+
+    private func showWindow(
+        key: String,
+        deviceID: String,
+        controllerName: String,
+        makeProvider: () -> any ControllerInputProvider
+    ) {
+        if let entry = entries[key] {
             if entry.window.isMiniaturized {
                 entry.window.deminiaturize(nil)
             }
@@ -38,8 +68,8 @@ final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
         guard let model else { return }
         KipControllerTesterCore.AppLanguage.setOverride(model.settings.language.testerLanguage)
 
-        let provider = ControllerHubInputProvider(hub: model.controllerHub, controllerID: controller.id)
-        let deviceID = ControllerHubInputProvider.deviceID(for: controller.id)
+        let provider = makeProvider()
+
         let hostingView = NSHostingView(
             rootView: KipControllerTesterPanelView(provider: provider, deviceID: deviceID)
         )
@@ -52,7 +82,7 @@ final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.isReleasedWhenClosed = false
-        window.title = windowTitle(for: controller.name, model: model)
+        window.title = windowTitle(for: controllerName, model: model)
         window.appearance = NSApp.appearance
         window.tabbingMode = .disallowed
         window.contentMinSize = Self.contentSize
@@ -60,10 +90,10 @@ final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
         window.center()
 
-        entries[controller.id] = Entry(
+        entries[key] = Entry(
             window: window,
             provider: provider,
-            controllerName: controller.name
+            controllerName: controllerName
         )
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -87,10 +117,10 @@ final class ControllerTesterWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
-              let id = entries.first(where: { $0.value.window === window })?.key
+              let key = entries.first(where: { $0.value.window === window })?.key
         else { return }
 
-        entries[id]?.provider.stop()
-        entries[id] = nil
+        entries[key]?.provider.stop()
+        entries[key] = nil
     }
 }
