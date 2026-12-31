@@ -1,4 +1,5 @@
 import Foundation
+import KipControllerTesterCore
 import StreamKit
 import SwiftUI
 
@@ -9,6 +10,15 @@ enum ResolvedAppLanguage: String, Sendable {
 }
 
 extension AppLanguage {
+    /// Maps KipDeck's language setting onto the embedded KipControllerTester's selector.
+    var testerLanguage: KipControllerTesterCore.AppLanguage {
+        switch self {
+        case .automatic: .system
+        case .simplifiedChinese: .simplifiedChinese
+        case .english: .english
+        }
+    }
+
     var resolved: ResolvedAppLanguage {
         switch self {
         case .automatic:

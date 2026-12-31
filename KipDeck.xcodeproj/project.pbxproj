@@ -15,6 +15,7 @@
 		150BFCB91AF969347C377674 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0F49817D917CAE851D8C722 /* Assets.xcassets */; };
 		16613DFF84E0535901FBDB03 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAEE5EF0CCFB519916C0F0B /* RootView.swift */; };
 		2432AA7A74C53E2CF37E3DA7 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136547D8A13A0B382BFDACF7 /* DiagnosticLog.swift */; };
+		267D3BCCDD81647B14A1F2CB /* ControllerTesterWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF84355CD24D08F85FA10A36 /* ControllerTesterWindowController.swift */; };
 		26F78CBD09E954FF81FBAF6F /* StreamVideoHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6259783D37F73C94630678 /* StreamVideoHostView.swift */; };
 		34A26664F05BBC74C293BAC3 /* HDRDisplaySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB521B551A04A8E622C7A13A /* HDRDisplaySupport.swift */; };
 		365E3217D365AEA3E632259C /* PSKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8608F4CBACCB4E10D3FD10E8 /* PSKit */; };
@@ -85,6 +86,7 @@
 		D3FE6C98590C91E8E9C64172 /* DualSenseHapticsOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DualSenseHapticsOutput.swift; sourceTree = "<group>"; };
 		D6665F2D00E0734417B54061 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		DDAEF692B4846F8101A393FD /* KipControllerTester */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KipControllerTester; path = ../KipControllerTester; sourceTree = SOURCE_ROOT; };
+		DF84355CD24D08F85FA10A36 /* ControllerTesterWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerTesterWindowController.swift; sourceTree = "<group>"; };
 		EBC05F87638D251A7DB639EF /* KipDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KipDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEBD54A5CFA3ED7500D8C4AA /* PSKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PSKit; path = Packages/PSKit; sourceTree = SOURCE_ROOT; };
 		F0F49817D917CAE851D8C722 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				B942CD45D6D39895AF6C214B /* ControllerHubInputProvider.swift */,
+				DF84355CD24D08F85FA10A36 /* ControllerTesterWindowController.swift */,
 			);
 			path = Controller;
 			sourceTree = "<group>";
@@ -326,6 +329,7 @@
 				7CF80E25078B7C88E8315409 /* AudioOutputDevices.swift in Sources */,
 				11354D7E1A0ED2C06E67D84B /* ConsolesView.swift in Sources */,
 				576EF1148F7496AD4E1B05A5 /* ControllerHubInputProvider.swift in Sources */,
+				267D3BCCDD81647B14A1F2CB /* ControllerTesterWindowController.swift in Sources */,
 				2432AA7A74C53E2CF37E3DA7 /* DiagnosticLog.swift in Sources */,
 				608B88B461BDA97199495C93 /* DiagnosticSanitizer.swift in Sources */,
 				09BFEF2E5F39B15776FF76D1 /* DualSenseHapticsOutput.swift in Sources */,

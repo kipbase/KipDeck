@@ -1,4 +1,7 @@
 import AppKit
+import KipControllerTesterCore
+import KipControllerTesterUI
+import StreamKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -517,50 +520,65 @@ struct SettingsView: View {
             }
         }
 
-        SettingsCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(l10n.t("已连接的手柄"))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.appTextPrimary)
-                    Spacer()
-                    Button(l10n.t("刷新")) {
-                        model.controllerHub.checkControllers()
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.appAccentText)
-                }
+        connectedControllersSection
+    }
 
-                if model.controllerHub.connectedControllers.isEmpty {
-                    Text(l10n.t("未检测到手柄。连接 XBOX 手柄或其他受支持的手柄后会自动出现在这里。"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(model.controllerHub.connectedControllers) { controller in
-                        HStack(spacing: 10) {
-                            Image(systemName: "gamecontroller.fill")
-                                .foregroundStyle(Color.appTextPrimary)
-                            Text(controller.name)
-                                .font(.system(size: 13))
-                                .lineLimit(1)
-                            Spacer()
-                            Text(l10n.f("玩家 %@", String(Int(controller.slot) + 1)))
-                                .font(.system(size: 12))
-                                .foregroundStyle(Color.appTextSecondary)
-                            if let battery = controller.batteryLevel {
-                                Text("\(Int((battery * 100).rounded()))%")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Color.appTextSecondary)
-                                    .monospacedDigit()
-                            }
-                        }
-                        .padding(.vertical, 2)
+    private var connectedControllersSection: some View {
+        let controllers = model.controllerHub.connectedControllers
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                Text(l10n.t("已连接的手柄"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.appTextPrimary)
+                Spacer()
+                Button(l10n.t("刷新")) {
+                    model.controllerHub.checkControllers()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.appAccentText)
+            }
+            .padding(.horizontal, 4)
+
+            if controllers.isEmpty {
+                SettingsCard {
+                    VStack(spacing: 10) {
+                        Image(systemName: "gamecontroller")
+                            .font(.system(size: 26))
+                            .foregroundStyle(Color.appTextTertiary)
+                        Text(l10n.t("未检测到手柄。连接 XBOX 手柄或其他受支持的手柄后会自动出现在这里。"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appTextSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 26)
+                }
+            } else {
+                GlassEffectContainer(spacing: ControllerTesterCard.spacing) {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(
+                                .adaptive(
+                                    minimum: ControllerTesterCard.width,
+                                    maximum: ControllerTesterCard.width
+                                ),
+                                spacing: ControllerTesterCard.spacing,
+                                alignment: .top
+                            ),
+                        ],
+                        alignment: .leading,
+                        spacing: ControllerTesterCard.spacing
+                    ) {
+                        ForEach(controllers) { controller in
+                            ControllerTesterCard(controller: controller)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.vertical, 16)
         }
     }
 
@@ -844,5 +862,89 @@ private struct QualityPicker: View {
         .labelsHidden()
         .pickerStyle(.segmented)
         .fixedSize()
+    }
+}
+
+
+/// One glass card per connected controller on the 手柄 settings page. Tapping the
+/// full-width button opens the embedded KipControllerTester window for that controller.
+struct ControllerTesterCard: View {
+    /// Fits exactly three cards per row at the main window's default width:
+    /// 911 (default content width) − sidebar (226) − divider (1) − 2 × 36 padding
+    /// − 2 × 16 spacing = 3 × 193.
+    static let width: CGFloat = 193
+    static let height: CGFloat = 220
+    static let spacing: CGFloat = 16
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.localization) private var l10n
+    let controller: ConnectedController
+
+    var body: some View {
+        VStack(spacing: 0) {
+            artworkView
+                .frame(maxWidth: .infinity)
+                .frame(height: 104)
+
+            Text(controller.name)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Color.appTextPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.top, 10)
+
+            Text(metaText)
+                .font(.system(size: 11))
+                .foregroundStyle(Color.appTextSecondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .padding(.top, 3)
+
+            Spacer(minLength: 10)
+
+            Button {
+                model.showControllerTester(for: controller)
+            } label: {
+                Text(l10n.t("测试手柄"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 32)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 14)
+        .padding(.bottom, 14)
+        .frame(width: Self.width, height: Self.height, alignment: .top)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var metaText: String {
+        let player = l10n.f("玩家 %@", String(Int(controller.slot) + 1))
+        guard let battery = controller.batteryLevel else { return player }
+        return "\(player) · \(Int((battery * 100).rounded()))%"
+    }
+
+    @ViewBuilder
+    private var artworkView: some View {
+        if let image = artworkImage {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+        } else {
+            Image(systemName: "gamecontroller.fill")
+                .font(.system(size: 38))
+                .foregroundStyle(Color.appTextTertiary)
+        }
+    }
+
+    private var artworkImage: NSImage? {
+        guard let gcController = model.controllerHub.controller(for: controller.id) else {
+            return nil
+        }
+        let info = GameControllerDeviceInspector.deviceInfo(for: gcController)
+        return ControllerArt.Kind.artwork(for: info.model).image()
     }
 }

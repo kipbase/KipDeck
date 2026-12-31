@@ -28,9 +28,13 @@ struct RootView: View {
             )
             .onAppear {
                 applyAppearance()
+                model.syncControllerTesterLanguage()
             }
             .onChange(of: model.settings.theme) { _, _ in
                 applyAppearance()
+            }
+            .onChange(of: model.settings.language) { _, _ in
+                model.syncControllerTesterLanguage()
             }
     }
 

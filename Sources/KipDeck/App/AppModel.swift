@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import KipControllerTesterCore
 import Observation
 import PSKit
 import StreamKit
@@ -92,6 +93,7 @@ final class AppModel {
 
     @ObservationIgnored private var psHapticsOutput: DualSenseHapticsPlayer?
     @ObservationIgnored private var streamWindowController: StreamWindowController?
+    @ObservationIgnored private var controllerTesterWindows: ControllerTesterWindowController?
 
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var psSignInTask: Task<Void, Never>?
@@ -111,6 +113,22 @@ final class AppModel {
         )
         psAccountService = PSAccountService()
         controllerHub = ControllerHub(controllerRouting: .direct)
+    }
+
+    // MARK: - Embedded controller tester
+
+    /// Opens (or brings forward) the KipControllerTester window for one controller.
+    func showControllerTester(for controller: ConnectedController) {
+        if controllerTesterWindows == nil {
+            controllerTesterWindows = ControllerTesterWindowController(model: self)
+        }
+        controllerTesterWindows?.show(for: controller)
+    }
+
+    /// Passes KipDeck's current language setting to the embedded tester UI.
+    func syncControllerTesterLanguage() {
+        KipControllerTesterCore.AppLanguage.setOverride(settings.language.testerLanguage)
+        controllerTesterWindows?.updateLanguage(settings.language)
     }
 
     #if DEBUG
