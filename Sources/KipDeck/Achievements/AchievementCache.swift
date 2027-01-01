@@ -26,6 +26,9 @@ struct AchievementCache: Codable, Sendable {
         var heroURL: URL?
         var lastPlayed: Date?
         var playtimeMinutes: Int?
+        /// Whether every original (base game) achievement is unlocked; taken
+        /// from TitleHub's `achievement.isMythic`.
+        var isMythic: Bool?
         var achievements: [Achievement]
     }
 
@@ -53,6 +56,7 @@ struct AchievementCache: Codable, Sendable {
                 releaseYear: game.releaseYear ?? "",
                 platformBadge: game.platformBadge,
                 lastPlayed: game.lastPlayed,
+                isMythic: game.isMythic ?? false,
                 achievements: game.achievements.map { item in
                     GameAchievement(
                         id: item.id,

@@ -520,6 +520,7 @@ struct AppLocalization: Equatable, Sendable {
         "全部": "All",
         "进行中": "In Progress",
         "已完成": "Completed",
+        "神话": "Mythic",
         "已解锁": "Unlocked",
         "未解锁": "Locked",
         "没有匹配的游戏": "No matching games",

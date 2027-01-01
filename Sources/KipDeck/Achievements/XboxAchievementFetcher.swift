@@ -67,6 +67,17 @@ struct XboxAchievementFetcher: Sendable {
 
         games.sort { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
 
+        // Refresh the mythic flag from the title history for cached games too.
+        let mythicByTitle = Dictionary(
+            titles.compactMap { title in title.achievement.map { (title.titleId, $0.isMythic ?? false) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for index in games.indices {
+            if let flag = mythicByTitle[games[index].titleId] {
+                games[index].isMythic = flag
+            }
+        }
+
         // Playtime comes from the userstats batch endpoint (MinutesPlayed).
         let titleIds = Array(withAchievements.prefix(maxDetailTitles)).map(\.titleId)
         let playtimes = await Self.fetchPlaytime(titleIds: titleIds, xuid: xuid, client: client, log: log)
@@ -215,6 +226,7 @@ struct XboxAchievementFetcher: Sendable {
                 heroURL: heroURL(for: title),
                 lastPlayed: Self.parseDate(title.titleHistory?.lastTimePlayed),
                 playtimeMinutes: nil,
+                isMythic: title.achievement?.isMythic ?? false,
                 achievements: items
             )
         } catch {
@@ -497,6 +509,7 @@ private struct TitleEntry: Decodable {
         let currentGamerscore: Int?
         let totalGamerscore: Int?
         let progressPercentage: Int?
+        let isMythic: Bool?
     }
 
     struct TitleHistory: Decodable {

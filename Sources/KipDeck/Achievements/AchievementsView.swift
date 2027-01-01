@@ -6,6 +6,7 @@ enum AchievementGameFilter: String, CaseIterable, Identifiable {
     case all
     case inProgress
     case completed
+    case mythic
 
     var id: String { rawValue }
 
@@ -14,6 +15,7 @@ enum AchievementGameFilter: String, CaseIterable, Identifiable {
         case .all: l10n.t("全部")
         case .inProgress: l10n.t("进行中")
         case .completed: l10n.t("已完成")
+        case .mythic: l10n.t("神话")
         }
     }
 }
@@ -60,6 +62,8 @@ struct AchievementsView: View {
                 if game.progress >= 1 { return false }
             case .completed:
                 if game.progress < 1 { return false }
+            case .mythic:
+                if !game.isMythic { return false }
             }
             return query.isEmpty || game.title.localizedCaseInsensitiveContains(query)
         }
@@ -127,9 +131,10 @@ struct AchievementsView: View {
                     }
                 }
                 .padding(.horizontal, 8)
-                .padding(.top, 10)
+                .padding(.top, 4)
                 .padding(.bottom, 16)
             }
+            .padding(.top, 10)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.appSidebar)

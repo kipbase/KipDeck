@@ -26,6 +26,7 @@ struct AchievementGame: Identifiable, Hashable {
     let releaseYear: String
     let platformBadge: String
     var lastPlayed: Date? = nil
+    var isMythic: Bool = false
     let achievements: [GameAchievement]
     var coverURL: URL? = nil
     var heroURL: URL? = nil
