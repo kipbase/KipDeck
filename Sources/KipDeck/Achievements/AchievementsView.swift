@@ -5,20 +5,22 @@ import SwiftUI
 private enum AchievementPreviewKind: Sendable {
     case icon
     case cover
+    case hero
 }
 
 private struct AchievementPreviewItem: Identifiable {
     let id = UUID()
     let url: URL
     let kind: AchievementPreviewKind
+    let name: String
 }
 
 private struct AchievementPreviewActionKey: EnvironmentKey {
-    static let defaultValue: @MainActor @Sendable (URL, AchievementPreviewKind) -> Void = { _, _ in }
+    static let defaultValue: @MainActor @Sendable (URL, AchievementPreviewKind, String) -> Void = { _, _, _ in }
 }
 
 private extension EnvironmentValues {
-    var showAchievementPreview: @MainActor @Sendable (URL, AchievementPreviewKind) -> Void {
+    var showAchievementPreview: @MainActor @Sendable (URL, AchievementPreviewKind, String) -> Void {
         get { self[AchievementPreviewActionKey.self] }
         set { self[AchievementPreviewActionKey.self] = newValue }
     }
@@ -138,9 +140,9 @@ struct AchievementsView: View {
                 detailPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .environment(\.showAchievementPreview) { url, kind in
+            .environment(\.showAchievementPreview) { url, kind, name in
                 withAnimation(.easeOut(duration: 0.16)) {
-                    previewItem = AchievementPreviewItem(url: url, kind: kind)
+                    previewItem = AchievementPreviewItem(url: url, kind: kind, name: name)
                 }
             }
 
@@ -420,7 +422,7 @@ private struct GameListRow: View {
                 .onHover { isCoverHovered = $0 }
                 .onTapGesture {
                     if isSelected, let url = game.coverURL {
-                        showPreview(originalResolutionURL(url), .cover)
+                        showPreview(originalResolutionURL(url), .cover, game.title)
                     } else {
                         action()
                     }
@@ -466,6 +468,7 @@ private struct GameHeroHeader: View {
     let game: AchievementGame
 
     @Environment(\.localization) private var l10n
+    @Environment(\.showAchievementPreview) private var showPreview
 
     var body: some View {
         GeometryReader { proxy in
@@ -525,19 +528,37 @@ private struct GameHeroHeader: View {
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topTrailing) {
-                Button {
-                    // Design prototype: wired to the real refresh action later.
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-                        .frame(width: 34, height: 34)
-                        .contentShape(Circle())
-                        .glassEffect(.regular.interactive(), in: Circle())
+                HStack(spacing: 10) {
+                    if let url = game.heroURL ?? game.coverURL {
+                        Button {
+                            showPreview(originalResolutionURL(url), .hero, game.title)
+                        } label: {
+                            Image(systemName: "photo.on.rectangle.angled")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                                .frame(width: 34, height: 34)
+                                .contentShape(Circle())
+                                .glassEffect(.regular.interactive(), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(l10n.t("查看大图"))
+                    }
+
+                    Button {
+                        // Design prototype: wired to the real refresh action later.
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                            .frame(width: 34, height: 34)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(l10n.t("刷新成就"))
                 }
-                .buttonStyle(.plain)
-                .help(l10n.t("刷新成就"))
                 .padding(.top, 16)
                 .padding(.trailing, 22)
             }
@@ -639,7 +660,7 @@ private struct AchievementRow: View {
                 .onHover { isIconHovered = $0 }
                 .onTapGesture {
                     if let url = item.iconURL {
-                        showPreview(originalResolutionURL(url), .icon)
+                        showPreview(originalResolutionURL(url), .icon, item.name)
                     }
                 }
                 .help(l10n.t("查看大图"))
@@ -758,6 +779,16 @@ private struct AchievementImageLightbox: View {
     let dismiss: () -> Void
 
     @Environment(\.localization) private var l10n
+    @State private var image: NSImage?
+    @State private var imageData: Data?
+    @State private var loadFailed = false
+    @State private var saveState: SaveState = .idle
+
+    private enum SaveState {
+        case idle
+        case saved
+        case failed
+    }
 
     var body: some View {
         ZStack {
@@ -780,6 +811,13 @@ private struct AchievementImageLightbox: View {
                     .offset(x: 10, y: -10)
                     .help(l10n.t("关闭"))
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    downloadButton
+                        .padding(22)
+                }
+        }
+        .task(id: item.id) {
+            await loadOriginal()
         }
         .onKeyPress(.escape) {
             dismiss()
@@ -789,37 +827,34 @@ private struct AchievementImageLightbox: View {
 
     private var panel: some View {
         ZStack {
-            AsyncImage(url: item.url) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 440, maxHeight: 440)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                case .failure:
-                    VStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.system(size: 22))
-                            .foregroundStyle(Color.appTextTertiary)
-                        Text(l10n.t("原图加载失败"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(Color.appTextSecondary)
-                    }
-                    .frame(width: 260, height: 150)
-                default:
-                    VStack(spacing: 10) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text(l10n.t("正在加载原图…"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(Color.appTextSecondary)
-                    }
-                    .frame(width: 260, height: 170)
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 460, maxHeight: 460)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            } else if loadFailed {
+                VStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 22))
+                        .foregroundStyle(Color.appTextTertiary)
+                    Text(l10n.t("原图加载失败"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appTextSecondary)
                 }
+                .frame(width: 260, height: 150)
+            } else {
+                VStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(l10n.t("正在加载原图…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appTextSecondary)
+                }
+                .frame(width: 260, height: 170)
             }
-            .padding(14)
         }
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color.appSidebar)
@@ -829,6 +864,80 @@ private struct AchievementImageLightbox: View {
                 .strokeBorder(Color.appStroke, lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+    }
+
+    @ViewBuilder
+    private var downloadButton: some View {
+        if imageData != nil {
+            Button {
+                saveImage()
+            } label: {
+                Image(systemName: saveState == .saved ? "checkmark" : "arrow.down.circle")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(saveState == .failed ? Color.appErrorText : Color.appTextPrimary)
+                    .frame(width: 30, height: 30)
+                    .contentShape(Circle())
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(saveState == .saved)
+            .help(saveState == .failed ? l10n.t("保存失败") : l10n.t("保存到下载文件夹"))
+        }
+    }
+
+    private func loadOriginal() async {
+        var request = URLRequest(url: item.url)
+        request.timeoutInterval = 60
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let nsImage = NSImage(data: data) else {
+            loadFailed = true
+            return
+        }
+        imageData = data
+        image = nsImage
+    }
+
+    private func saveImage() {
+        guard let data = imageData else { return }
+        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads", isDirectory: true)
+        let base = sanitizedFileName(item.name.isEmpty ? "Xbox Image" : item.name)
+        let ext = imageFileExtension(for: data)
+        var target = downloads.appendingPathComponent("\(base).\(ext)")
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = downloads.appendingPathComponent("\(base) (\(suffix)).\(ext)")
+            suffix += 1
+        }
+        do {
+            try data.write(to: target, options: .atomic)
+            saveState = .saved
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                if saveState == .saved { saveState = .idle }
+            }
+        } catch {
+            saveState = .failed
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                if saveState == .failed { saveState = .idle }
+            }
+        }
+    }
+
+    private func sanitizedFileName(_ raw: String) -> String {
+        let illegal = CharacterSet(charactersIn: "/\\:\0")
+        let cleaned = raw.components(separatedBy: illegal).joined(separator: "_")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? "Xbox Image" : String(cleaned.prefix(80))
+    }
+
+    private func imageFileExtension(for data: Data) -> String {
+        if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return "png" }
+        if data.starts(with: [0xFF, 0xD8]) { return "jpg" }
+        if data.starts(with: Array("GIF8".utf8)) { return "gif" }
+        if data.count >= 12, data.subdata(in: 8..<12) == Data("WEBP".utf8) { return "webp" }
+        return "png"
     }
 }
 

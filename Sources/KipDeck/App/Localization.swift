@@ -528,6 +528,8 @@ struct AppLocalization: Equatable, Sendable {
         "关闭": "Close",
         "正在加载原图…": "Loading full-resolution image…",
         "原图加载失败": "Couldn't load the original image",
+        "保存到下载文件夹": "Save to Downloads",
+        "保存失败": "Couldn't save the image",
         "已解锁": "Unlocked",
         "未解锁": "Locked",
         "没有匹配的游戏": "No matching games",
