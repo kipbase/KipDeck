@@ -229,7 +229,21 @@ struct XboxAchievementFetcher: Sendable {
         do {
             let items: [AchievementCache.Achievement]
             if isXbox360 {
-                items = try await fetchXbox360Achievements(titleId: titleId, xuid: xuid, client: client)
+                // Xbox 360 titles now participate in the modern achievements
+                // service (including Mythic groups), so try contract v6 first
+                // and fall back to the legacy catalog endpoint only on failure.
+                var modern: [AchievementCache.Achievement] = []
+                do {
+                    let modernId = title.modernTitleId ?? titleId
+                    modern = try await fetchModernAchievements(titleId: modernId, xuid: xuid, client: client)
+                } catch {
+                    log("360 modern failed \(name) [\(titleId)]: \(error.localizedDescription); falling back to legacy")
+                }
+                if modern.isEmpty {
+                    items = try await fetchXbox360Achievements(titleId: titleId, xuid: xuid, client: client)
+                } else {
+                    items = modern
+                }
             } else {
                 items = try await fetchModernAchievements(titleId: titleId, xuid: xuid, client: client)
             }
@@ -345,7 +359,7 @@ struct XboxAchievementFetcher: Sendable {
     ) async throws -> [AchievementCache.Achievement] {
         let headers = try await client.webHeaders(contractVersion: 1)
         let catalogURL = URL(
-            string: "https://achievements.xboxlive.com/users/xuid(\(xuid))/titleachievements?titleId=\(titleId)"
+            string: "https://achievements.xboxlive.com/users/xuid(\(xuid))/titleachievements?titleId=\(titleId)&maxItems=1000"
         )!
         let catalog = try await get(Achievements360Response.self, url: catalogURL, headers: headers)
 
@@ -591,6 +605,7 @@ private struct TitleEntry: Decodable {
     }
 
     let titleId: String
+    let modernTitleId: String?
     let name: String?
     let devices: [String]?
     let displayImage: String?
