@@ -497,10 +497,10 @@ private struct AchievementRow: View {
         HStack(alignment: .top, spacing: 12) {
             iconTile
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(displayName)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(item.isUnlocked ? Color.appTextPrimary : Color.appTextSecondary)
                     if item.isSecret, !item.isUnlocked {
                         Image(systemName: "lock.fill")
@@ -510,7 +510,7 @@ private struct AchievementRow: View {
                 }
 
                 Text(displayDetail)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -534,7 +534,7 @@ private struct AchievementRow: View {
 
                 if item.isUnlocked, let date = item.unlockedAt {
                     Label(l10n.f("解锁于 %@", achievementDateText(date, l10n)), systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Color.appAccentText)
                         .padding(.top, 1)
                 }
@@ -542,12 +542,12 @@ private struct AchievementRow: View {
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 5) {
+            VStack(alignment: .trailing, spacing: 6) {
                 Text("\(item.gamerscore) G")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextTertiary)
                 Image(systemName: item.isUnlocked ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
             }
         }
@@ -575,7 +575,7 @@ private struct AchievementRow: View {
     @ViewBuilder
     private var iconTile: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
             if let iconURL = item.iconURL {
                 CachedRemoteImage(url: iconURL) { image in
@@ -591,13 +591,13 @@ private struct AchievementRow: View {
                 fallbackIcon
             }
         }
-        .frame(width: 42, height: 42)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(width: 58, height: 58)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var fallbackIcon: some View {
         Image(systemName: item.symbolName)
-            .font(.system(size: 18, weight: .semibold))
+            .font(.system(size: 24, weight: .semibold))
             .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
     }
 }
