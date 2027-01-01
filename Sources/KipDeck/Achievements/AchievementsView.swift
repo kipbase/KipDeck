@@ -634,30 +634,32 @@ private struct GameCoverView: View {
     var cornerRadius: CGFloat = 10
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Color.appFillStrong)
-            if let assetName {
-                Image(assetName)
-                    .resizable()
-                    .scaledToFill()
-            } else if let url {
-                CachedRemoteImage(url: url) { image in
-                    image
+        // Artwork lives in an overlay so the card's proposed frame (e.g. a
+        // fixed 46x46 square) clips it, regardless of the source aspect ratio.
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Color.appFillStrong)
+            .overlay {
+                if let assetName {
+                    Image(assetName)
                         .resizable()
                         .scaledToFill()
-                } placeholder: {
+                } else if let url {
+                    CachedRemoteImage(url: url) { image in
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } placeholder: {
+                        placeholder
+                    }
+                } else {
                     placeholder
                 }
-            } else {
-                placeholder
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(Color.appStroke, lineWidth: 1)
-        )
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color.appStroke, lineWidth: 1)
+            )
     }
 
     private var placeholder: some View {
