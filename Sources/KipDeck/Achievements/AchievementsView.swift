@@ -726,6 +726,9 @@ private struct AchievementRow: View {
                     Text(displayName)
                         .font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(item.isUnlocked ? Color.appTextPrimary : Color.appTextSecondary)
+                        // Give CJK and Latin titles the same single-line
+                        // height so revealing a secret never shifts the row.
+                        .frame(minHeight: 21, alignment: .topLeading)
                     if hidesSecret {
                         Image(systemName: "lock.fill")
                             .font(.system(size: 9))
@@ -738,6 +741,7 @@ private struct AchievementRow: View {
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 20, alignment: .topLeading)
 
                 if let current = item.progressCurrent,
                    let target = item.progressTarget,
