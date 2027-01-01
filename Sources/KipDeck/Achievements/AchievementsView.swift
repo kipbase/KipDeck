@@ -313,9 +313,15 @@ struct AchievementsView: View {
                 .foregroundStyle(Color.appTextTertiary)
 
             Menu {
-                Picker("", selection: $scopeFilter) {
-                    ForEach(AchievementScopeFilter.allCases) { filter in
-                        Text(filter.title(l10n)).tag(filter)
+                ForEach(AchievementScopeFilter.allCases) { filter in
+                    Button {
+                        scopeFilter = filter
+                    } label: {
+                        if scopeFilter == filter {
+                            Label(filter.title(l10n), systemImage: "checkmark")
+                        } else {
+                            Text(filter.title(l10n))
+                        }
                     }
                 }
             } label: {
