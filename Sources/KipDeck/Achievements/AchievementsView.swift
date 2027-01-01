@@ -594,7 +594,7 @@ private struct GameHeroHeader: View {
                 Spacer(minLength: 8)
                 Text("\(Int((game.progress * 100).rounded()))%")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.appAccentText)
+                    .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
             }
 
             AchievementProgressBar(progress: game.progress, height: 6)
