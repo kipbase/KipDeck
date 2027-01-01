@@ -500,15 +500,10 @@ private struct GameHeroHeader: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
 
-                    HStack(spacing: 8) {
-                        ForEach(game.displayBadges, id: \.self) { badge in
-                            PlatformBadge(text: badge)
-                        }
-                        Text("\(game.developer) · \(game.releaseYear)")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color.appTextSecondary)
-                            .lineLimit(1)
-                    }
+                    Text("\(game.developer) · \(game.releaseYear)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
 
                     progressBlock
                         .padding(.top, 4)
@@ -624,27 +619,6 @@ private struct GameHeroHeader: View {
             .foregroundStyle(Color.appTextTertiary)
             .padding(.top, 1)
         }
-    }
-}
-
-private struct PlatformBadge: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(
-                Capsule().fill(
-                    LinearGradient(
-                        colors: [Color.appXboxGreenBright, Color.appXboxGreen],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            )
     }
 }
 
