@@ -584,66 +584,78 @@ private struct GameHeroHeader: View {
     }
 
     private var progressBlock: some View {
-        HStack(alignment: .top, spacing: 24) {
-            // Overall achievement progress (left half).
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "trophy.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color.appAccentText)
-                        Text(l10n.f("%@ / %@ 成就", "\(game.unlockedCount)", "\(game.totalCount)"))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.appTextPrimary)
-                    }
-                    Text("\(game.unlockedGamerscore) / \(game.totalGamerscore) G")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.appTextSecondary)
+        GeometryReader { proxy in
+            let spacing: CGFloat = 24
+            let width = max(proxy.size.width - spacing, 0)
+            HStack(alignment: .top, spacing: spacing) {
+                overallProgressBlock
+                    .frame(width: width * 0.6, alignment: .leading)
+                mythicProgressBlock
+                    .frame(width: width * 0.4, alignment: .leading)
+            }
+        }
+        .frame(height: 52)
+    }
+
+    // Overall achievement progress (left, 3/5 width).
+    private var overallProgressBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(spacing: 4) {
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.appAccentText)
+                    Text(l10n.f("%@ / %@ 成就", "\(game.unlockedCount)", "\(game.totalCount)"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.appTextPrimary)
+                }
+                Text("\(game.unlockedGamerscore) / \(game.totalGamerscore) G")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(Int((game.progress * 100).rounded()))%")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+            }
+
+            AchievementProgressBar(progress: game.progress, height: 5)
+
+            HStack(spacing: 14) {
+                if let playtime = game.playtime {
+                    Label(l10n.f("游戏时间 %@", playtime), systemImage: "clock")
                         .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text("\(Int((game.progress * 100).rounded()))%")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
                 }
-
-                AchievementProgressBar(progress: game.progress, height: 5)
-
-                HStack(spacing: 14) {
-                    if let playtime = game.playtime {
-                        Label(l10n.f("游戏时间 %@", playtime), systemImage: "clock")
-                            .lineLimit(1)
-                    }
-                    if let lastPlayed = game.lastPlayed {
-                        Label(l10n.f("上次游玩：%@", achievementDateText(lastPlayed, l10n)), systemImage: "calendar")
-                            .lineLimit(1)
-                    }
+                if let lastPlayed = game.lastPlayed {
+                    Label(l10n.f("上次游玩：%@", achievementDateText(lastPlayed, l10n)), systemImage: "calendar")
+                        .lineLimit(1)
                 }
-                .font(.system(size: 11))
-                .foregroundStyle(Color.appTextTertiary)
-                .padding(.top, 1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .font(.system(size: 11))
+            .foregroundStyle(Color.appTextTertiary)
+            .padding(.top, 1)
+        }
+    }
 
-            // Mythic (base-game) completion progress (right half).
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "crown.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color.appOrange)
-                        Text(l10n.f("神话成就 %@ / %@", "\(game.mythicUnlockedCount)", "\(game.mythicTotalCount)"))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.appTextPrimary)
-                    }
-                    Spacer(minLength: 4)
-                    Text("\(Int((game.mythicProgress * 100).rounded()))%")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(game.mythicProgress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+    // Mythic (base-game) completion progress (right, 2/5 width).
+    private var mythicProgressBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.appOrange)
+                    Text(l10n.f("神话成就 %@ / %@", "\(game.mythicUnlockedCount)", "\(game.mythicTotalCount)"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.appTextPrimary)
                 }
-
-                AchievementProgressBar(progress: game.mythicProgress, height: 5, tint: Color.appOrange)
+                Spacer(minLength: 4)
+                Text("\(Int((game.mythicProgress * 100).rounded()))%")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(game.mythicProgress >= 1 ? Color.appAccentText : Color.appTextSecondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            AchievementProgressBar(progress: game.mythicProgress, height: 5, tint: Color.appOrange)
         }
     }
 }
