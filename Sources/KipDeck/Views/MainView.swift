@@ -132,7 +132,10 @@ struct MainView: View {
                 onSelect: { account in
                     Task { await model.selectXboxAccount(id: account.id) }
                 },
-                onSignOut: model.requestXboxSignOut
+                onSignOut: model.requestXboxSignOut,
+                onShowAchievements: { account in
+                    model.showAchievements(for: account)
+                }
             )
             AccountSectionCard(
                 platform: .playstation,
@@ -161,6 +164,7 @@ private struct AccountSectionCard: View {
     let accounts: [LinkedAccount]
     var onSelect: ((LinkedAccount) -> Void)? = nil
     var onSignOut: (() -> Void)? = nil
+    var onShowAchievements: ((LinkedAccount) -> Void)? = nil
 
     @Environment(\.localization) private var l10n
 
@@ -246,13 +250,24 @@ private struct AccountSectionCard: View {
 
     private func accountRow(_ account: LinkedAccount) -> some View {
         HStack(spacing: 8) {
+            if let onShowAchievements {
+                Button {
+                    onShowAchievements(account)
+                } label: {
+                    AccountAvatar(url: account.avatarURL, size: 28, fallbackText: account.displayName)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(l10n.t("查看成就"))
+            } else {
+                AccountAvatar(url: account.avatarURL, size: 28, fallbackText: account.displayName)
+            }
+
             Button {
                 guard !account.isCurrent, let onSelect else { return }
                 onSelect(account)
             } label: {
                 HStack(spacing: 8) {
-                    AccountAvatar(url: account.avatarURL, size: 28, fallbackText: account.displayName)
-
                     Text(account.displayName)
                         .font(.system(size: 13, weight: account.isCurrent ? .semibold : .medium))
                         .foregroundStyle(Color.appTextPrimary)
@@ -298,7 +313,7 @@ private struct AccountSectionCard: View {
     }
 }
 
-private struct AccountAvatar: View {
+struct AccountAvatar: View {
     let url: URL?
     var size: CGFloat = 34
     var fallbackText: String? = nil

@@ -94,6 +94,7 @@ final class AppModel {
     @ObservationIgnored private var psHapticsOutput: DualSenseHapticsPlayer?
     @ObservationIgnored private var streamWindowController: StreamWindowController?
     @ObservationIgnored private var controllerTesterWindows: ControllerTesterWindowController?
+    @ObservationIgnored private var achievementWindows: AchievementsWindowController?
 
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var psSignInTask: Task<Void, Never>?
@@ -203,6 +204,21 @@ final class AppModel {
     func syncControllerTesterLanguage() {
         KipControllerTesterCore.AppLanguage.setOverride(settings.language.testerLanguage)
         controllerTesterWindows?.updateLanguage(settings.language)
+    }
+
+    // MARK: - Achievements window
+
+    /// Opens (or brings forward) the achievements window for one linked account.
+    func showAchievements(for account: LinkedAccount) {
+        if achievementWindows == nil {
+            achievementWindows = AchievementsWindowController(model: self)
+        }
+        achievementWindows?.show(for: account)
+    }
+
+    /// Keeps open achievements windows in sync with KipDeck's language setting.
+    func syncAchievementWindowsLanguage() {
+        achievementWindows?.updateLanguage(settings.language)
     }
 
     #if DEBUG
@@ -349,6 +365,10 @@ final class AppModel {
             configureMockData(platforms: mockPlatforms)
             hasLoadedConsolesOnce = true
             route = .signedIn
+            if ProcessInfo.processInfo.environment["KIPDECK_MOCK_OPEN_ACHIEVEMENTS"] == "1",
+               let account = xboxLinkedAccounts.first {
+                showAchievements(for: account)
+            }
             return
         }
         #endif

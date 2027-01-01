@@ -1,0 +1,549 @@
+import SwiftUI
+
+// MARK: - Filters
+
+enum AchievementGameFilter: String, CaseIterable, Identifiable {
+    case all
+    case inProgress
+    case completed
+
+    var id: String { rawValue }
+
+    func title(_ l10n: AppLocalization) -> String {
+        switch self {
+        case .all: l10n.t("全部")
+        case .inProgress: l10n.t("进行中")
+        case .completed: l10n.t("已完成")
+        }
+    }
+}
+
+enum AchievementStatusFilter: String, CaseIterable, Identifiable {
+    case all
+    case unlocked
+    case locked
+
+    var id: String { rawValue }
+
+    func title(_ l10n: AppLocalization) -> String {
+        switch self {
+        case .all: l10n.t("全部")
+        case .unlocked: l10n.t("已解锁")
+        case .locked: l10n.t("未解锁")
+        }
+    }
+}
+
+// MARK: - Root view
+
+/// Two-pane achievements window: game list on the left, selected game's
+/// achievements on the right. Design prototype backed by mock data.
+struct AchievementsView: View {
+    let accountName: String
+    let accountAvatarURL: URL?
+    let accountGamerscore: Int
+    let games: [AchievementGame]
+
+    @Environment(\.localization) private var l10n
+    @State private var selectedGameID: String?
+    @State private var searchText = ""
+    @State private var gameFilter: AchievementGameFilter = .all
+    @State private var statusFilter: AchievementStatusFilter = .all
+
+    private var filteredGames: [AchievementGame] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return games.filter { game in
+            switch gameFilter {
+            case .all:
+                break
+            case .inProgress:
+                if game.progress >= 1 { return false }
+            case .completed:
+                if game.progress < 1 { return false }
+            }
+            return query.isEmpty || game.title.localizedCaseInsensitiveContains(query)
+        }
+    }
+
+    private var selectedGame: AchievementGame? {
+        let id = selectedGameID ?? games.first?.id
+        return games.first { $0.id == id }
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+                .frame(width: 320)
+            Rectangle()
+                .fill(Color.appDivider)
+                .frame(width: 1)
+            detailPane
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(AppAmbientBackground())
+        .frame(minWidth: 920, minHeight: 600)
+        .onAppear {
+            if selectedGameID == nil {
+                selectedGameID = games.first?.id
+            }
+        }
+    }
+
+    // MARK: Sidebar
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            accountHeader
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+                .padding(.bottom, 14)
+
+            searchField
+                .padding(.horizontal, 12)
+
+            Picker("", selection: $gameFilter) {
+                ForEach(AchievementGameFilter.allCases) { filter in
+                    Text(filter.title(l10n)).tag(filter)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(filteredGames) { game in
+                        GameListRow(game: game, isSelected: game.id == selectedGame?.id) {
+                            selectedGameID = game.id
+                        }
+                    }
+                    if filteredGames.isEmpty {
+                        Text(l10n.t("没有匹配的游戏"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appTextTertiary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 28)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.top, 10)
+                .padding(.bottom, 16)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color.appSidebar)
+    }
+
+    private var accountHeader: some View {
+        HStack(spacing: 10) {
+            AccountAvatar(url: accountAvatarURL, size: 40, fallbackText: accountName)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(accountName)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Color.appAccentText)
+                    Text("\(accountGamerscore.formatted()) G · \(l10n.t("XBOX 成就"))")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.appTextTertiary)
+            TextField(l10n.t("搜索游戏"), text: $searchText)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12.5))
+                .foregroundStyle(Color.appTextPrimary)
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appTextTertiary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color.appFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Color.appStroke, lineWidth: 1)
+        )
+    }
+
+    // MARK: Detail pane
+
+    @ViewBuilder
+    private var detailPane: some View {
+        if let game = selectedGame {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    GameHeaderCard(game: game)
+                    controlsRow(for: game)
+                    achievementsList(for: game)
+                }
+                .padding(.horizontal, 26)
+                .padding(.top, 22)
+                .padding(.bottom, 28)
+            }
+        } else {
+            VStack(spacing: 10) {
+                Image(systemName: "trophy")
+                    .font(.system(size: 30, weight: .regular))
+                    .foregroundStyle(Color.appTextMuted)
+                Text(l10n.t("选择左侧的游戏查看成就"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func controlsRow(for game: AchievementGame) -> some View {
+        let visibleCount = filteredAchievements(for: game).count
+        return HStack(spacing: 12) {
+            Picker("", selection: $statusFilter) {
+                ForEach(AchievementStatusFilter.allCases) { filter in
+                    Text(filter.title(l10n)).tag(filter)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .fixedSize()
+
+            Spacer(minLength: 8)
+
+            Text(l10n.f("%@ / %@ 项", "\(visibleCount)", "\(game.totalCount)"))
+                .font(.system(size: 11))
+                .foregroundStyle(Color.appTextTertiary)
+        }
+    }
+
+    private func filteredAchievements(for game: AchievementGame) -> [GameAchievement] {
+        switch statusFilter {
+        case .all:
+            game.achievements
+        case .unlocked:
+            game.achievements.filter(\.isUnlocked)
+        case .locked:
+            game.achievements.filter { !$0.isUnlocked }
+        }
+    }
+
+    @ViewBuilder
+    private func achievementsList(for game: AchievementGame) -> some View {
+        let items = filteredAchievements(for: game)
+        if items.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "trophy")
+                    .font(.system(size: 24))
+                    .foregroundStyle(Color.appTextMuted)
+                Text(l10n.t("没有符合条件的成就"))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 44)
+        } else {
+            LazyVStack(spacing: 8) {
+                ForEach(items) { item in
+                    AchievementRow(item: item)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Sidebar row
+
+private struct GameListRow: View {
+    let game: AchievementGame
+    let isSelected: Bool
+    let action: () -> Void
+
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                GameCoverView(assetName: game.coverAsset, cornerRadius: 8)
+                    .frame(width: 46, height: 46)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(game.title)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("\(Int((game.progress * 100).rounded()))%")
+                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+                    }
+
+                    AchievementProgressBar(progress: game.progress, height: 3)
+
+                    Text("\(game.unlockedCount)/\(game.totalCount) \(l10n.t("成就")) · \(game.unlockedGamerscore)/\(game.totalGamerscore) G")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .glassEffect(
+                isSelected
+                    ? .regular.tint(Color.appSelectionGlass).interactive()
+                    : .identity,
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Header card
+
+private struct GameHeaderCard: View {
+    let game: AchievementGame
+
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            GameCoverView(assetName: game.coverAsset, cornerRadius: 12)
+                .frame(width: 104, height: 138)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(game.title)
+                            .font(.system(size: 23, weight: .bold))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .lineLimit(2)
+                        HStack(spacing: 8) {
+                            Text(game.platformBadge)
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    Capsule().fill(
+                                        LinearGradient(
+                                            colors: [Color.appXboxGreenBright, Color.appXboxGreen],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                )
+                            Text("\(game.developer) · \(game.releaseYear)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color.appTextSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+
+                    Button {
+                        // Design prototype: wired to the real refresh action later.
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .frame(width: 34, height: 34)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(l10n.t("刷新成就"))
+                }
+
+                if let lastPlayed = game.lastPlayed {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 10.5))
+                        Text(l10n.f("上次游玩：%@", lastPlayed))
+                            .font(.system(size: 11.5))
+                    }
+                    .foregroundStyle(Color.appTextTertiary)
+                }
+
+                Spacer(minLength: 6)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(l10n.t("成就进度"))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Color.appTextSecondary)
+                        Spacer()
+                        Text("\(Int((game.progress * 100).rounded()))%")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Color.appAccentText)
+                    }
+                    AchievementProgressBar(progress: game.progress, height: 6)
+                    HStack(spacing: 14) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "trophy.fill")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Color.appAccentText)
+                            Text(l10n.f("%@ / %@ 成就", "\(game.unlockedCount)", "\(game.totalCount)"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Color.appTextPrimary)
+                        }
+                        Text("\(game.unlockedGamerscore) / \(game.totalGamerscore) G")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                }
+            }
+            .frame(minHeight: 138, alignment: .topLeading)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground(cornerRadius: 16)
+    }
+}
+
+// MARK: - Achievement row
+
+private struct AchievementRow: View {
+    let item: GameAchievement
+
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
+                Image(systemName: item.symbolName)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
+            }
+            .frame(width: 42, height: 42)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(item.name)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(item.isUnlocked ? Color.appTextPrimary : Color.appTextSecondary)
+                    if item.isSecret, !item.isUnlocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(Color.appTextTertiary)
+                    }
+                }
+
+                Text(item.detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let current = item.progressCurrent,
+                   let target = item.progressTarget,
+                   !item.isUnlocked,
+                   target > 0 {
+                    HStack(spacing: 8) {
+                        AchievementProgressBar(
+                            progress: Double(current) / Double(target),
+                            height: 3
+                        )
+                        .frame(width: 120)
+                        Text("\(current) / \(target)")
+                            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                            .foregroundStyle(Color.appTextTertiary)
+                    }
+                    .padding(.top, 1)
+                }
+
+                if item.isUnlocked, let date = item.unlockedAt {
+                    Label(l10n.f("解锁于 %@", date), systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.appAccentText)
+                        .padding(.top, 1)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 5) {
+                Text("\(item.gamerscore) G")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextTertiary)
+                Image(systemName: item.isUnlocked ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
+            }
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground(cornerRadius: 12)
+    }
+}
+
+// MARK: - Shared pieces
+
+private struct GameCoverView: View {
+    let assetName: String?
+    var cornerRadius: CGFloat = 10
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(Color.appFillStrong)
+            if let assetName {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "gamecontroller.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color.appTextMuted)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(Color.appStroke, lineWidth: 1)
+        )
+    }
+}
+
+private struct AchievementProgressBar: View {
+    let progress: Double
+    var height: CGFloat = 4
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.appFillStrong)
+                Capsule()
+                    .fill(Color.appAccentText)
+                    .frame(width: proxy.size.width * CGFloat(min(max(progress, 0), 1)))
+            }
+        }
+        .frame(height: height)
+    }
+}

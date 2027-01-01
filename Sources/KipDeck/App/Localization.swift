@@ -511,6 +511,27 @@ struct AppLocalization: Equatable, Sendable {
         "影音室主机": "Media Room",
         "卧室主机": "Bedroom",
         "备用主机": "Backup",
+
+        // MARK: Achievements
+        "游戏成就": "Game Achievements",
+        "XBOX 成就": "XBOX Achievements",
+        "查看成就": "View Achievements",
+        "搜索游戏": "Search games",
+        "全部": "All",
+        "进行中": "In Progress",
+        "已完成": "Completed",
+        "已解锁": "Unlocked",
+        "未解锁": "Locked",
+        "没有匹配的游戏": "No matching games",
+        "选择左侧的游戏查看成就": "Select a game on the left to view its achievements",
+        "成就进度": "Achievement Progress",
+        "上次游玩：%@": "Last played: %@",
+        "%@ / %@ 成就": "%@ / %@ achievements",
+        "%@ / %@ 项": "%@ / %@ items",
+        "没有符合条件的成就": "No achievements match this filter",
+        "成就": "achievements",
+        "解锁于 %@": "Unlocked %@",
+        "刷新成就": "Refresh achievements",
     ]
 }
 
