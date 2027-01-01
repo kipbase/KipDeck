@@ -3,7 +3,7 @@ import Foundation
 /// Persisted snapshot of an account's Xbox achievements so the UI can be opened
 /// repeatedly without calling Xbox Live every time.
 struct AchievementCache: Codable, Sendable {
-    var version: Int = 1
+    var version: Int = 2
     var fetchedAt: Date
     var account: Account
     var games: [Game]
@@ -47,6 +47,8 @@ struct AchievementCache: Codable, Sendable {
         var progressTarget: Int?
         /// Base-game membership from achievements API contract v6.
         var countsTowardMythic: Bool?
+        /// Share of players who unlocked this achievement (contract v6 rarity).
+        var rarityPercentage: Double?
     }
 
     /// Maps the cached snapshot onto the view models used by the achievements window.
@@ -75,7 +77,8 @@ struct AchievementCache: Codable, Sendable {
                         progressCurrent: item.progressCurrent,
                         progressTarget: item.progressTarget,
                         iconURL: item.iconURL,
-                        countsTowardMythic: item.countsTowardMythic
+                        countsTowardMythic: item.countsTowardMythic,
+                        rarityPercentage: item.rarityPercentage
                     )
                 },
                 coverURL: game.coverURL,

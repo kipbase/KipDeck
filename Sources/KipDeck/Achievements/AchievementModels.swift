@@ -16,6 +16,8 @@ struct GameAchievement: Identifiable, Hashable {
     /// `true` when the achievement belongs to the base game group that counts
     /// toward the title's Mythic completion; `nil` when unknown (Xbox 360).
     var countsTowardMythic: Bool? = nil
+    /// Percentage of players who unlocked this achievement, when available.
+    var rarityPercentage: Double? = nil
 }
 
 /// One game (title) with its achievement summary and full achievement list.

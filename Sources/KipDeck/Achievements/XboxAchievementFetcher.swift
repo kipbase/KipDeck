@@ -35,11 +35,13 @@ struct XboxAchievementFetcher: Sendable {
         // after a rate limit doesn't refetch everything.
         var games: [AchievementCache.Game] = []
         var cachedIDs = Set<String>()
+        var needsRarityBackfill = false
         if ProcessInfo.processInfo.environment["KIPDECK_ACHIEVEMENTS_FULL_REFRESH"] != "1",
            let cache = AchievementCacheStore.load(),
            cache.account.xuid == xuid {
             games = cache.games
             cachedIDs = Set(cache.games.map(\.titleId))
+            needsRarityBackfill = cache.version < 2
             log("resume: \(games.count) cached games")
         }
         // Cached snapshots from before contract v6 lack the base-game flag;
@@ -49,12 +51,26 @@ struct XboxAchievementFetcher: Sendable {
                 .filter { game in game.achievements.contains { $0.countsTowardMythic == nil } }
                 .map(\.titleId)
         )
-        if !gamesMissingGroups.isEmpty {
-            games.removeAll { gamesMissingGroups.contains($0.titleId) }
+        let xbox360IDs = Set(
+            withAchievements
+                .filter { ($0.devices ?? []).contains("Xbox360") }
+                .map(\.titleId)
+        )
+        let gamesMissingRarity = needsRarityBackfill ? Set(
+            games
+                .filter { game in
+                    !xbox360IDs.contains(game.titleId)
+                        && game.achievements.contains { $0.rarityPercentage == nil }
+                }
+                .map(\.titleId)
+        ) : Set<String>()
+        let staleIDs = gamesMissingGroups.union(gamesMissingRarity)
+        if !staleIDs.isEmpty {
+            games.removeAll { staleIDs.contains($0.titleId) }
         }
         let candidates = withAchievements
             .prefix(maxDetailTitles)
-            .filter { !cachedIDs.contains($0.titleId) || gamesMissingGroups.contains($0.titleId) }
+            .filter { !cachedIDs.contains($0.titleId) || staleIDs.contains($0.titleId) }
         let batchSize = 3
         var index = 0
         while index < candidates.count {
@@ -348,7 +364,8 @@ struct XboxAchievementFetcher: Sendable {
             iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 320, height: 320, format: "png") },
             progressCurrent: unlocked ? nil : progressCurrent,
             progressTarget: unlocked ? nil : progressTarget,
-            countsTowardMythic: countsTowardMythic
+            countsTowardMythic: countsTowardMythic,
+            rarityPercentage: item.rarity?.currentPercentage
         )
     }
 
@@ -431,7 +448,8 @@ struct XboxAchievementFetcher: Sendable {
                 iconURL: iconURL,
                 progressCurrent: nil,
                 progressTarget: nil,
-                countsTowardMythic: baseGameIDs.contains(id)
+                countsTowardMythic: baseGameIDs.contains(id),
+                rarityPercentage: nil
             )
         }
     }
@@ -686,6 +704,10 @@ private struct AchievementsResponse: Decodable {
             let url: String?
         }
 
+        struct Rarity: Decodable {
+            let currentPercentage: Double?
+        }
+
         let id: String
         let name: String?
         let description: String?
@@ -698,6 +720,7 @@ private struct AchievementsResponse: Decodable {
         let isRevoked: Bool?
         let achievementType: String?
         let groupIds: [String]?
+        let rarity: Rarity?
     }
 
     let completion: [Completion]?

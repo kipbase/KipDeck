@@ -781,6 +781,13 @@ private struct AchievementRow: View {
                 Image(systemName: item.isUnlocked ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
+                if let rarity = item.rarityPercentage {
+                    Text(l10n.f("%@%% 的玩家已将此解除锁定", formatRarity(rarity)))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.appTextTertiary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
         }
         .padding(.horizontal, 13)
@@ -791,6 +798,15 @@ private struct AchievementRow: View {
         .onTapGesture {
             if hidesSecret { revealSecret() }
         }
+    }
+
+    private func formatRarity(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     private func revealSecret() {
