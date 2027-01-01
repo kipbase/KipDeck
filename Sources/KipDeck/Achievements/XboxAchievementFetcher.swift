@@ -396,7 +396,7 @@ struct XboxAchievementFetcher: Sendable {
     private static func heroURL(for title: TitleEntry) -> URL? {
         let priority = ["SuperHeroArt", "TitledHeroArt", "BrandedKeyArt", "Screenshot", "Poster", "BoxArt"]
         return imageURL(for: title, priority: priority)
-            .map { resizedImageURL($0, width: 1600, height: 640, format: "jpg") }
+            .map { resizedImageURL($0, width: 1600, height: 900, format: "jpg") }
     }
 
     /// Asks the Microsoft image CDNs for a right-sized rendition instead of the

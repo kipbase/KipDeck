@@ -332,82 +332,83 @@ private struct GameHeroHeader: View {
 
     @Environment(\.localization) private var l10n
 
-    private let heroHeight: CGFloat = 300
-
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            GeometryReader { proxy in
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack(alignment: .bottomLeading) {
                 heroImage
-                    .frame(width: proxy.size.width, height: heroHeight)
+                    .frame(width: size.width, height: size.height)
                     .clipped()
-            }
-            .frame(height: heroHeight)
 
-            LinearGradient(
-                stops: [
-                    .init(color: Color.appBackground.opacity(0.0), location: 0.0),
-                    .init(color: Color.appBackground.opacity(0.08), location: 0.36),
-                    .init(color: Color.appBackground.opacity(0.66), location: 0.68),
-                    .init(color: Color.appBackground.opacity(0.95), location: 0.88),
-                    .init(color: Color.appBackground, location: 1.0),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.appBackground.opacity(0.0), location: 0.0),
+                        .init(color: Color.appBackground.opacity(0.0), location: 0.30),
+                        .init(color: Color.appBackground.opacity(0.14), location: 0.50),
+                        .init(color: Color.appBackground.opacity(0.58), location: 0.66),
+                        .init(color: Color.appBackground.opacity(0.90), location: 0.82),
+                        .init(color: Color.appBackground, location: 0.94),
+                        .init(color: Color.appBackground, location: 1.0),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(game.title)
-                    .font(.system(size: 29, weight: .bold))
-                    .foregroundStyle(Color.appTextPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(game.title)
+                        .font(.system(size: 29, weight: .bold))
+                        .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
 
-                HStack(spacing: 8) {
-                    Text(game.platformBadge)
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(
-                            Capsule().fill(
-                                LinearGradient(
-                                    colors: [Color.appXboxGreenBright, Color.appXboxGreen],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
+                    HStack(spacing: 8) {
+                        Text(game.platformBadge)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule().fill(
+                                    LinearGradient(
+                                        colors: [Color.appXboxGreenBright, Color.appXboxGreen],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
                                 )
                             )
-                        )
-                    Text("\(game.developer) · \(game.releaseYear)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .lineLimit(1)
-                }
+                        Text("\(game.developer) · \(game.releaseYear)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color.appTextSecondary)
+                            .lineLimit(1)
+                    }
 
-                progressBlock
-                    .padding(.top, 4)
+                    progressBlock
+                        .padding(.top, 4)
+                }
+                .padding(.horizontal, 26)
+                .padding(.bottom, 10)
             }
-            .padding(.horizontal, 26)
-            .padding(.bottom, 8)
-        }
-        .frame(height: heroHeight)
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .topTrailing) {
-            Button {
-                // Design prototype: wired to the real refresh action later.
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-                    .frame(width: 34, height: 34)
-                    .contentShape(Circle())
-                    .glassEffect(.regular.interactive(), in: Circle())
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    // Design prototype: wired to the real refresh action later.
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                        .frame(width: 34, height: 34)
+                        .contentShape(Circle())
+                        .glassEffect(.regular.interactive(), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help(l10n.t("刷新成就"))
+                .padding(.top, 16)
+                .padding(.trailing, 22)
             }
-            .buttonStyle(.plain)
-            .help(l10n.t("刷新成就"))
-            .padding(.top, 16)
-            .padding(.trailing, 22)
         }
+        // Original 16:9 key art fills the full width of the detail column.
+        .aspectRatio(16.0 / 9.0, contentMode: .fit)
     }
 
     @ViewBuilder
