@@ -69,6 +69,24 @@ enum AchievementStatusFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// Filters achievements by whether they belong to the base game (the set
+/// required for the title's Mythic completion) or to add-ons.
+enum AchievementScopeFilter: String, CaseIterable, Identifiable {
+    case all
+    case mythic
+    case nonMythic
+
+    var id: String { rawValue }
+
+    func title(_ l10n: AppLocalization) -> String {
+        switch self {
+        case .all: l10n.t("全部")
+        case .mythic: l10n.t("神话成就")
+        case .nonMythic: l10n.t("非神话成就")
+        }
+    }
+}
+
 // MARK: - Root view
 
 /// Two-pane achievements window: game list on the left, selected game's
@@ -84,6 +102,7 @@ struct AchievementsView: View {
     @State private var searchText = ""
     @State private var gameFilter: AchievementGameFilter = .all
     @State private var statusFilter: AchievementStatusFilter = .all
+    @State private var scopeFilter: AchievementScopeFilter = .all
     @State private var previewItem: AchievementPreviewItem?
 
     private var filteredGames: [AchievementGame] {
@@ -289,20 +308,51 @@ struct AchievementsView: View {
 
             Spacer(minLength: 8)
 
-            Text(l10n.f("%@ / %@ 项", "\(visibleCount)", "\(game.totalCount)"))
+            Text(l10n.f("%@ / %@ 项", "\(visibleCount)", "\(scopedAchievements(for: game).count)"))
                 .font(.system(size: 11))
                 .foregroundStyle(Color.appTextTertiary)
+
+            Menu {
+                Picker("", selection: $scopeFilter) {
+                    ForEach(AchievementScopeFilter.allCases) { filter in
+                        Text(filter.title(l10n)).tag(filter)
+                    }
+                }
+            } label: {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(scopeFilter == .all ? Color.appTextSecondary : Color.appAccentText)
+                    .frame(width: 26, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(l10n.t("筛选成就"))
+        }
+    }
+
+    private func scopedAchievements(for game: AchievementGame) -> [GameAchievement] {
+        switch scopeFilter {
+        case .all:
+            game.achievements
+        case .mythic:
+            game.achievements.filter { $0.countsTowardMythic ?? true }
+        case .nonMythic:
+            game.achievements.filter { !($0.countsTowardMythic ?? true) }
         }
     }
 
     private func filteredAchievements(for game: AchievementGame) -> [GameAchievement] {
+        let scoped = scopedAchievements(for: game)
         switch statusFilter {
         case .all:
-            game.achievements
+            return scoped
         case .unlocked:
-            game.achievements.filter(\.isUnlocked)
+            return scoped.filter(\.isUnlocked)
         case .locked:
-            game.achievements.filter { !$0.isUnlocked }
+            return scoped.filter { !$0.isUnlocked }
         }
     }
 

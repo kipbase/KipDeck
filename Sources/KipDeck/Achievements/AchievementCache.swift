@@ -43,6 +43,8 @@ struct AchievementCache: Codable, Sendable {
         var iconURL: URL?
         var progressCurrent: Int?
         var progressTarget: Int?
+        /// Base-game membership from achievements API contract v6.
+        var countsTowardMythic: Bool?
     }
 
     /// Maps the cached snapshot onto the view models used by the achievements window.
@@ -69,7 +71,8 @@ struct AchievementCache: Codable, Sendable {
                         gamerscore: item.gamerscore,
                         progressCurrent: item.progressCurrent,
                         progressTarget: item.progressTarget,
-                        iconURL: item.iconURL
+                        iconURL: item.iconURL,
+                        countsTowardMythic: item.countsTowardMythic
                     )
                 },
                 coverURL: game.coverURL,

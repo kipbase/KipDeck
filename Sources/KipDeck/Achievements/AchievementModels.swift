@@ -13,6 +13,9 @@ struct GameAchievement: Identifiable, Hashable {
     var progressCurrent: Int? = nil
     var progressTarget: Int? = nil
     var iconURL: URL? = nil
+    /// `true` when the achievement belongs to the base game group that counts
+    /// toward the title's Mythic completion; `nil` when unknown (Xbox 360).
+    var countsTowardMythic: Bool? = nil
 }
 
 /// One game (title) with its achievement summary and full achievement list.

@@ -40,9 +40,19 @@ struct XboxAchievementFetcher: Sendable {
             cachedIDs = Set(cache.games.map(\.titleId))
             log("resume: \(games.count) cached games")
         }
+        // Cached snapshots from before contract v6 lack the base-game flag;
+        // refetch those titles once so the Mythic filter has data.
+        let gamesMissingGroups = Set(
+            games
+                .filter { game in game.achievements.contains { $0.countsTowardMythic == nil } }
+                .map(\.titleId)
+        )
+        if !gamesMissingGroups.isEmpty {
+            games.removeAll { gamesMissingGroups.contains($0.titleId) }
+        }
         let candidates = withAchievements
             .prefix(maxDetailTitles)
-            .filter { !cachedIDs.contains($0.titleId) }
+            .filter { !cachedIDs.contains($0.titleId) || gamesMissingGroups.contains($0.titleId) }
         let batchSize = 3
         var index = 0
         while index < candidates.count {
@@ -88,12 +98,12 @@ struct XboxAchievementFetcher: Sendable {
         }
         log("playtime: \(playtimes.count) of \(titleIds.count) titles report minutes")
 
-        // Pull artwork into the local cache so the window opens offline.
+        // Pull cover/hero artwork into the local cache so the window opens
+        // offline. Achievement icons are fetched on demand by the views.
         var imageURLs: [URL] = []
         var seenImages = Set<URL>()
         for game in games {
             let urls = [game.heroURL, game.coverURL].compactMap { $0 }
-                + game.achievements.compactMap(\.iconURL)
             for url in urls where seenImages.insert(url).inserted {
                 imageURLs.append(url)
             }
@@ -240,41 +250,79 @@ struct XboxAchievementFetcher: Sendable {
         xuid: String,
         client: XboxLiveClient
     ) async throws -> [AchievementCache.Achievement] {
-        let headers = try await client.webHeaders(contractVersion: 2)
         let url = URL(
             string: "https://achievements.xboxlive.com/users/xuid(\(xuid))/achievements?titleId=\(titleId)&maxItems=1000"
         )!
-        let raw = try await getData(url: url, headers: headers)
+        // Contract v6 adds per-achievement `groupIds` and the top-level
+        // `completion` groups (BaseGame vs add-ons) needed by the Mythic
+        // achievement filter. Fall back to v2 for titles that reject it.
+        var raw: Data
+        do {
+            let headers = try await client.webHeaders(contractVersion: 6)
+            raw = try await getData(url: url, headers: headers)
+        } catch {
+            let headers = try await client.webHeaders(contractVersion: 2)
+            raw = try await getData(url: url, headers: headers)
+        }
         if ProcessInfo.processInfo.environment["KIPDECK_ACHIEVEMENTS_RAW_DUMP"] == "1" {
             try? raw.write(to: URL(fileURLWithPath: "/tmp/ach_raw_\(titleId).json"))
         }
         let response = try JSONDecoder().decode(AchievementsResponse.self, from: raw)
-        return (response.achievements ?? []).map { item in
-            let unlocked = item.progressState == "Achieved"
-                || item.progression?.achievementState == "Achieved"
-            let secret = item.isSecret ?? false
-            let reward = item.rewards?.first { $0.type == "Gamerscore" }?.value.flatMap(Int.init) ?? 0
-            let requirement = item.progression?.requirements?.first { $0.target != nil && $0.current != nil }
-            let progressCurrent = requirement?.current.flatMap(Int.init)
-            let progressTarget = requirement?.target.flatMap(Int.init)
-            let icon = item.mediaAssets?.first { $0.type == "Icon" }?.url ?? item.mediaAssets?.first?.url
-            let description = secret && !unlocked
-                ? (item.lockedDescription ?? item.description ?? "")
-                : (item.description ?? "")
-            return AchievementCache.Achievement(
-                id: item.id,
-                name: item.name ?? "",
-                detail: description,
-                isSecret: secret,
-                isUnlocked: unlocked,
-                unlockedAt: parseDate(item.progression?.timeUnlocked),
-                gamerscore: reward,
-                iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 320, height: 320, format: "png") },
-                progressCurrent: unlocked ? nil : progressCurrent,
-                progressTarget: unlocked ? nil : progressTarget
-            )
+        let hasGroups = response.completion != nil
+        let baseGameIDs = Self.baseGameAchievementIDs(from: response)
+        return (response.achievements ?? [])
+            .map { Self.parseModernAchievement($0, hasGroups: hasGroups, baseGameIDs: baseGameIDs) }
+            .sorted { $0.gamerscore > $1.gamerscore }
+    }
+
+    private static func baseGameAchievementIDs(from response: AchievementsResponse) -> Set<String> {
+        var ids = Set<String>()
+        for completion in response.completion ?? [] {
+            guard let groups = completion.groups else { continue }
+            for group in groups.values where group.groupType == "BaseGame" {
+                ids.formUnion(group.achievementIds ?? [])
+            }
         }
-        .sorted { $0.gamerscore > $1.gamerscore }
+        return ids
+    }
+
+    private static func parseModernAchievement(
+        _ item: AchievementsResponse.Item,
+        hasGroups: Bool,
+        baseGameIDs: Set<String>
+    ) -> AchievementCache.Achievement {
+        let countsTowardMythic: Bool?
+        if hasGroups {
+            countsTowardMythic = baseGameIDs.contains(item.id)
+        } else if let groupIds = item.groupIds {
+            countsTowardMythic = groupIds.contains("0")
+        } else {
+            countsTowardMythic = nil
+        }
+        let unlocked = item.progressState == "Achieved"
+            || item.progression?.achievementState == "Achieved"
+        let secret = item.isSecret ?? false
+        let reward = item.rewards?.first { $0.type == "Gamerscore" }?.value.flatMap(Int.init) ?? 0
+        let requirement = item.progression?.requirements?.first { $0.target != nil && $0.current != nil }
+        let progressCurrent = requirement?.current.flatMap(Int.init)
+        let progressTarget = requirement?.target.flatMap(Int.init)
+        let icon = item.mediaAssets?.first { $0.type == "Icon" }?.url ?? item.mediaAssets?.first?.url
+        let description = secret && !unlocked
+            ? (item.lockedDescription ?? item.description ?? "")
+            : (item.description ?? "")
+        return AchievementCache.Achievement(
+            id: item.id,
+            name: item.name ?? "",
+            detail: description,
+            isSecret: secret,
+            isUnlocked: unlocked,
+            unlockedAt: parseDate(item.progression?.timeUnlocked),
+            gamerscore: reward,
+            iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 320, height: 320, format: "png") },
+            progressCurrent: unlocked ? nil : progressCurrent,
+            progressTarget: unlocked ? nil : progressTarget,
+            countsTowardMythic: countsTowardMythic
+        )
     }
 
     private static func fetchXbox360Achievements(
@@ -321,7 +369,8 @@ struct XboxAchievementFetcher: Sendable {
                 gamerscore: item.gamerscore ?? 0,
                 iconURL: nil,
                 progressCurrent: nil,
-                progressTarget: nil
+                progressTarget: nil,
+                countsTowardMythic: true
             )
         }
     }
@@ -533,6 +582,15 @@ private struct TitleEntry: Decodable {
 }
 
 private struct AchievementsResponse: Decodable {
+    struct Completion: Decodable {
+        struct Group: Decodable {
+            let groupType: String?
+            let achievementIds: [String]?
+        }
+
+        let groups: [String: Group]?
+    }
+
     struct Item: Decodable {
         struct Progression: Decodable {
             struct Requirement: Decodable {
@@ -571,8 +629,10 @@ private struct AchievementsResponse: Decodable {
         let mediaAssets: [MediaAsset]?
         let isRevoked: Bool?
         let achievementType: String?
+        let groupIds: [String]?
     }
 
+    let completion: [Completion]?
     let achievements: [Item]?
 }
 
