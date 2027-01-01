@@ -74,11 +74,12 @@ final class AchievementsWindowController: NSObject, NSWindowDelegate {
         for account: LinkedAccount,
         localization: AppLocalization
     ) -> NSHostingView<some View> {
+        let data = displayData(for: account)
         let rootView = AchievementsView(
-            accountName: account.displayName,
-            accountAvatarURL: account.avatarURL,
-            accountGamerscore: AchievementPrototypeData.accountGamerscore,
-            games: AchievementPrototypeData.games
+            accountName: data.name,
+            accountAvatarURL: data.avatarURL,
+            accountGamerscore: data.gamerscore,
+            games: data.games
         )
         .environment(\.localization, localization)
         .environment(\.locale, localization.locale)
@@ -88,8 +89,39 @@ final class AchievementsWindowController: NSObject, NSWindowDelegate {
         return hostingView
     }
 
+    private struct DisplayData {
+        let name: String
+        let avatarURL: URL?
+        let gamerscore: Int
+        let games: [AchievementGame]
+    }
+
+    /// Prefers the cached real snapshot; falls back to prototype data when the
+    /// cache is missing (or belongs to a different account outside mock mode).
+    private func displayData(for account: LinkedAccount) -> DisplayData {
+        #if DEBUG
+        let isMock = ProcessInfo.processInfo.environment["KIPDECK_MOCK_UI"] == "1"
+        #else
+        let isMock = false
+        #endif
+        if let cache = AchievementCacheStore.load(), isMock || cache.account.xuid == account.id {
+            return DisplayData(
+                name: cache.account.gamertag,
+                avatarURL: cache.account.avatarURL ?? account.avatarURL,
+                gamerscore: cache.account.gamerscore ?? 0,
+                games: cache.uiGames
+            )
+        }
+        return DisplayData(
+            name: account.displayName,
+            avatarURL: account.avatarURL,
+            gamerscore: AchievementPrototypeData.accountGamerscore,
+            games: AchievementPrototypeData.games
+        )
+    }
+
     private func windowTitle(for account: LinkedAccount, localization: AppLocalization) -> String {
-        "\(localization.t("游戏成就")) · \(account.displayName)"
+        "\(localization.t("游戏成就")) · \(displayData(for: account).name)"
     }
 
     // MARK: - NSWindowDelegate

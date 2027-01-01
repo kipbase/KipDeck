@@ -144,7 +144,7 @@ public actor XboxAccount {
         }
     }
 
-    func webAuthorization() async throws -> String {
+    public func webAuthorization() async throws -> String {
         if let cached = storedAccount.webToken, cached.isValid(at: now()) {
             return cached.authorizationHeader
         }

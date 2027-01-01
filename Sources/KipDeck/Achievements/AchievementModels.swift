@@ -1,35 +1,34 @@
 import Foundation
 
 /// One achievement row shown in the achievements window.
-///
-/// Design-prototype model. When the standalone `KipAchievements` package lands,
-/// these models move into `KipAchievementsCore` and the fields are fed by the
-/// Xbox Live achievements / titlehub endpoints.
 struct GameAchievement: Identifiable, Hashable {
     let id: String
     let name: String
     let detail: String
-    let symbolName: String
+    var symbolName: String = "trophy.fill"
     let isSecret: Bool
     let isUnlocked: Bool
-    let unlockedAt: String?
+    var unlockedAt: Date? = nil
     let gamerscore: Int
-    var progressCurrent: Int?
-    var progressTarget: Int?
+    var progressCurrent: Int? = nil
+    var progressTarget: Int? = nil
+    var iconURL: URL? = nil
 }
 
 /// One game (title) with its achievement summary and full achievement list.
 struct AchievementGame: Identifiable, Hashable {
     let id: String
     let title: String
-    let coverAsset: String?
-    let heroAsset: String?
-    let playtime: String?
+    var coverAsset: String? = nil
+    var heroAsset: String? = nil
+    var playtime: String? = nil
     let developer: String
     let releaseYear: String
     let platformBadge: String
-    let lastPlayed: String?
+    var lastPlayed: Date? = nil
     let achievements: [GameAchievement]
+    var coverURL: URL? = nil
+    var heroURL: URL? = nil
 
     var unlockedCount: Int {
         achievements.filter(\.isUnlocked).count

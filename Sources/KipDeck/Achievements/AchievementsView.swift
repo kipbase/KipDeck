@@ -286,7 +286,7 @@ private struct GameListRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                GameCoverView(assetName: game.coverAsset, cornerRadius: 8)
+                GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 8)
                     .frame(width: 46, height: 46)
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -410,17 +410,35 @@ private struct GameHeroHeader: View {
 
     @ViewBuilder
     private var heroImage: some View {
-        if let asset = game.heroAsset ?? game.coverAsset {
+        if let asset = game.heroAsset {
+            Image(asset)
+                .resizable()
+                .scaledToFill()
+        } else if let url = game.heroURL ?? game.coverURL {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    heroPlaceholder
+                }
+            }
+        } else if let asset = game.coverAsset {
             Image(asset)
                 .resizable()
                 .scaledToFill()
         } else {
-            LinearGradient(
-                colors: [Color.appFillStrong, Color.appFill],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            heroPlaceholder
         }
+    }
+
+    private var heroPlaceholder: some View {
+        LinearGradient(
+            colors: [Color.appFillStrong, Color.appFill],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
     private var progressBlock: some View {
@@ -451,7 +469,7 @@ private struct GameHeroHeader: View {
                         .lineLimit(1)
                 }
                 if let lastPlayed = game.lastPlayed {
-                    Label(l10n.f("上次游玩：%@", lastPlayed), systemImage: "calendar")
+                    Label(l10n.f("上次游玩：%@", achievementDateText(lastPlayed, l10n)), systemImage: "calendar")
                         .lineLimit(1)
                 }
             }
@@ -471,18 +489,11 @@ private struct AchievementRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
-                Image(systemName: item.symbolName)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
-            }
-            .frame(width: 42, height: 42)
+            iconTile
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(item.name)
+                    Text(displayName)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(item.isUnlocked ? Color.appTextPrimary : Color.appTextSecondary)
                     if item.isSecret, !item.isUnlocked {
@@ -492,7 +503,7 @@ private struct AchievementRow: View {
                     }
                 }
 
-                Text(item.detail)
+                Text(displayDetail)
                     .font(.system(size: 12))
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.leading)
@@ -516,7 +527,7 @@ private struct AchievementRow: View {
                 }
 
                 if item.isUnlocked, let date = item.unlockedAt {
-                    Label(l10n.f("解锁于 %@", date), systemImage: "checkmark.circle.fill")
+                    Label(l10n.f("解锁于 %@", achievementDateText(date, l10n)), systemImage: "checkmark.circle.fill")
                         .font(.system(size: 10.5))
                         .foregroundStyle(Color.appAccentText)
                         .padding(.top, 1)
@@ -539,12 +550,59 @@ private struct AchievementRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(cornerRadius: 12)
     }
+
+    private var displaysSecret: Bool {
+        item.isSecret && !item.isUnlocked
+    }
+
+    private var displayName: String {
+        displaysSecret ? l10n.t("秘密成就") : item.name
+    }
+
+    private var displayDetail: String {
+        if displaysSecret {
+            return item.detail.isEmpty ? l10n.t("继续游玩以解锁这个秘密成就。") : item.detail
+        }
+        return item.detail
+    }
+
+    @ViewBuilder
+    private var iconTile: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
+            if let iconURL = item.iconURL {
+                AsyncImage(url: iconURL) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .saturation(item.isUnlocked ? 1 : 0)
+                            .opacity(item.isUnlocked ? 1 : 0.45)
+                    } else {
+                        fallbackIcon
+                    }
+                }
+            } else {
+                fallbackIcon
+            }
+        }
+        .frame(width: 42, height: 42)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var fallbackIcon: some View {
+        Image(systemName: item.symbolName)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
+    }
 }
 
 // MARK: - Shared pieces
 
 private struct GameCoverView: View {
     let assetName: String?
+    var url: URL? = nil
     var cornerRadius: CGFloat = 10
 
     var body: some View {
@@ -555,10 +613,18 @@ private struct GameCoverView: View {
                 Image(assetName)
                     .resizable()
                     .scaledToFill()
+            } else if let url {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        placeholder
+                    }
+                }
             } else {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Color.appTextMuted)
+                placeholder
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -566,6 +632,12 @@ private struct GameCoverView: View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(Color.appStroke, lineWidth: 1)
         )
+    }
+
+    private var placeholder: some View {
+        Image(systemName: "gamecontroller.fill")
+            .font(.system(size: 18))
+            .foregroundStyle(Color.appTextMuted)
     }
 }
 
@@ -584,4 +656,8 @@ private struct AchievementProgressBar: View {
         }
         .frame(height: height)
     }
+}
+
+private func achievementDateText(_ date: Date, _ l10n: AppLocalization) -> String {
+    date.formatted(.dateTime.year().month().day().locale(l10n.locale))
 }

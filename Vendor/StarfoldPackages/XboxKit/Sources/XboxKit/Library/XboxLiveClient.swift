@@ -51,6 +51,12 @@ public struct XboxLiveClient: Sendable {
         return user.profile
     }
 
+    /// Public access to the Xbox Live REST headers (used by extra web endpoints
+    /// such as achievements / titlehub achievements that live outside this type).
+    public func webHeaders(contractVersion: Int) async throws -> [String: String] {
+        try await headers(contractVersion: contractVersion)
+    }
+
     private func headers(
         contractVersion: Int,
         adding extraHeaders: [String: String] = [:]

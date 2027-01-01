@@ -222,6 +222,26 @@ final class AppModel {
     }
 
     #if DEBUG
+    /// Debug helper: pulls real achievements for one saved account, stores the
+    /// cache in Application Support, then opens the achievements window.
+    func fetchAndCacheAchievements(for target: XboxAccount, account linked: LinkedAccount) async {
+        let log: @Sendable (String) -> Void = { message in
+            DiagnosticLog.log("achievements: \(message)")
+        }
+        log("fetch start xuid=\(target.xuid)")
+        do {
+            let fetcher = XboxAchievementFetcher(account: target, httpClient: httpClient, log: log)
+            let cache = try await fetcher.fetch()
+            try AchievementCacheStore.save(cache)
+            log("saved \(cache.games.count) games to \(AchievementCacheStore.fileURL.path)")
+            showAchievements(for: linked)
+        } catch {
+            log("fetch failed: \(error.localizedDescription)")
+        }
+    }
+    #endif
+
+    #if DEBUG
     private let mockXboxAccountIDs: Set<String> = ["xbox-mock-1", "xbox-mock-2"]
 
     private func configureMockData(platforms: String) {
@@ -426,6 +446,14 @@ final class AppModel {
         } else {
             route = .signedOut
         }
+
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KIPDECK_FETCH_ACHIEVEMENTS"] == "1",
+           let target = savedAccounts.first,
+           let linked = xboxLinkedAccounts.first(where: { $0.id == target.xuid }) {
+            await fetchAndCacheAchievements(for: target, account: linked)
+        }
+        #endif
     }
 
     func signIn(as account: XboxAccount, preloadedConsoles: [Console]? = nil) async {

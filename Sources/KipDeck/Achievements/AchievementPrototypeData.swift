@@ -17,14 +17,14 @@ enum AchievementPrototypeData {
             developer: "DuneWorks Studio",
             releaseYear: "2024",
             platformBadge: "XBOX SERIES X|S",
-            lastPlayed: "2026年12月30日",
+            lastPlayed: mockDate(2026, 12, 30),
             achievements: makeAchievements([
-                .init(name: "踏上沙海", detail: "完成你的第一场沙丘赛事。", symbol: "flag.checkered", score: 10, unlockedAt: "2026年12月24日"),
-                .init(name: "沙尘暴之子", detail: "在沙尘暴天气中赢下一场比赛。", symbol: "flame.fill", score: 20, unlockedAt: "2026年12月25日"),
-                .init(name: "首胜", detail: "赢下你的第一场比赛。", symbol: "trophy.fill", score: 15, unlockedAt: "2026年12月24日"),
-                .init(name: "极速传说", detail: "驾驶任意赛车达到 400 km/h。", symbol: "speedometer", score: 30, unlockedAt: "2026年12月26日"),
-                .init(name: "热气球巡礼", detail: "飞越全部 8 个热气球观测点。", symbol: "map.fill", score: 25, unlockedAt: "2026年12月28日"),
-                .init(name: "初次改装", detail: "为你的赛车安装第一个改装件。", symbol: "wrench.and.screwdriver.fill", score: 10, unlockedAt: "2026年12月25日"),
+                .init(name: "踏上沙海", detail: "完成你的第一场沙丘赛事。", symbol: "flag.checkered", score: 10, unlockedAt: mockDate(2026, 12, 24)),
+                .init(name: "沙尘暴之子", detail: "在沙尘暴天气中赢下一场比赛。", symbol: "flame.fill", score: 20, unlockedAt: mockDate(2026, 12, 25)),
+                .init(name: "首胜", detail: "赢下你的第一场比赛。", symbol: "trophy.fill", score: 15, unlockedAt: mockDate(2026, 12, 24)),
+                .init(name: "极速传说", detail: "驾驶任意赛车达到 400 km/h。", symbol: "speedometer", score: 30, unlockedAt: mockDate(2026, 12, 26)),
+                .init(name: "热气球巡礼", detail: "飞越全部 8 个热气球观测点。", symbol: "map.fill", score: 25, unlockedAt: mockDate(2026, 12, 28)),
+                .init(name: "初次改装", detail: "为你的赛车安装第一个改装件。", symbol: "wrench.and.screwdriver.fill", score: 10, unlockedAt: mockDate(2026, 12, 25)),
                 .init(name: "环线之王", detail: "在 5 条不同赛道上刷新个人最佳成绩。", symbol: "map.fill", score: 40, progress: (3, 5)),
                 .init(name: "火山挑战", detail: "完成火山口山道的全部 12 场计时赛。", symbol: "bolt.fill", score: 50, progress: (7, 12)),
                 .init(name: "百万里程", detail: "累计行驶 1,000 公里。", symbol: "car.fill", score: 35, progress: (640, 1000)),
@@ -42,13 +42,13 @@ enum AchievementPrototypeData {
             developer: "Northstar Interactive",
             releaseYear: "2023",
             platformBadge: "XBOX SERIES X|S",
-            lastPlayed: "2026年12月28日",
+            lastPlayed: mockDate(2026, 12, 28),
             achievements: makeAchievements([
-                .init(name: "唤醒环界", detail: "完成序章任务。", symbol: "power", score: 20, unlockedAt: "2026年12月22日"),
-                .init(name: "第一滴血", detail: "在战役中击败 50 名敌人。", symbol: "scope", score: 25, unlockedAt: "2026年12月22日"),
-                .init(name: "轨道降落", detail: "完成轨道空降关卡。", symbol: "arrow.down.to.line", score: 30, unlockedAt: "2026年12月24日"),
-                .init(name: "精准射手", detail: "达成 25 次爆头击杀。", symbol: "target", score: 15, unlockedAt: "2026年12月25日"),
-                .init(name: "修复核心", detail: "修复 3 个环界核心。", symbol: "gearshape.2.fill", score: 40, unlockedAt: "2026年12月28日"),
+                .init(name: "唤醒环界", detail: "完成序章任务。", symbol: "power", score: 20, unlockedAt: mockDate(2026, 12, 22)),
+                .init(name: "第一滴血", detail: "在战役中击败 50 名敌人。", symbol: "scope", score: 25, unlockedAt: mockDate(2026, 12, 22)),
+                .init(name: "轨道降落", detail: "完成轨道空降关卡。", symbol: "arrow.down.to.line", score: 30, unlockedAt: mockDate(2026, 12, 24)),
+                .init(name: "精准射手", detail: "达成 25 次爆头击杀。", symbol: "target", score: 15, unlockedAt: mockDate(2026, 12, 25)),
+                .init(name: "修复核心", detail: "修复 3 个环界核心。", symbol: "gearshape.2.fill", score: 40, unlockedAt: mockDate(2026, 12, 28)),
                 .init(name: "星域行者", detail: "在全部 6 个星域完成作战任务。", symbol: "globe.americas.fill", score: 45, progress: (2, 6)),
                 .init(name: "武器大师", detail: "使用全部 14 种武器各完成一次击杀。", symbol: "shield.fill", score: 50, progress: (5, 14)),
                 .init(name: "铁壁", detail: "在护盾耗尽前连续抵挡 10 次攻击。", symbol: "shield.lefthalf.filled", score: 30),
@@ -67,12 +67,12 @@ enum AchievementPrototypeData {
             developer: "Mosslight Games",
             releaseYear: "2022",
             platformBadge: "XBOX ONE",
-            lastPlayed: "2026年12月18日",
+            lastPlayed: mockDate(2026, 12, 18),
             achievements: makeAchievements([
-                .init(name: "初次相遇", detail: "与猫头鹰长老相遇。", symbol: "bird.fill", score: 10, unlockedAt: "2026年12月12日"),
-                .init(name: "微光引路", detail: "点亮森林中的第一盏灯。", symbol: "sparkles", score: 15, unlockedAt: "2026年12月13日"),
-                .init(name: "萤火之舞", detail: "收集 20 枚萤火。", symbol: "sparkle", score: 10, unlockedAt: "2026年12月14日"),
-                .init(name: "夜之花", detail: "找到夜间开放的白花。", symbol: "leaf.fill", score: 20, unlockedAt: "2026年12月18日"),
+                .init(name: "初次相遇", detail: "与猫头鹰长老相遇。", symbol: "bird.fill", score: 10, unlockedAt: mockDate(2026, 12, 12)),
+                .init(name: "微光引路", detail: "点亮森林中的第一盏灯。", symbol: "sparkles", score: 15, unlockedAt: mockDate(2026, 12, 13)),
+                .init(name: "萤火之舞", detail: "收集 20 枚萤火。", symbol: "sparkle", score: 10, unlockedAt: mockDate(2026, 12, 14)),
+                .init(name: "夜之花", detail: "找到夜间开放的白花。", symbol: "leaf.fill", score: 20, unlockedAt: mockDate(2026, 12, 18)),
                 .init(name: "迷雾深处", detail: "探索迷雾森林的 3 处秘境。", symbol: "cloud.fog.fill", score: 40, progress: (1, 3)),
                 .init(name: "林间守护者", detail: "完成全部主线章节。", symbol: "tree.fill", score: 60),
                 .init(name: "收藏家", detail: "找到全部 12 件回忆。", symbol: "photo.on.rectangle.angled", score: 35, progress: (4, 12)),
@@ -89,16 +89,16 @@ enum AchievementPrototypeData {
             developer: "Blue Harbor Studio",
             releaseYear: "2021",
             platformBadge: "XBOX ONE",
-            lastPlayed: "2026年11月15日",
+            lastPlayed: mockDate(2026, 11, 15),
             achievements: makeAchievements([
-                .init(name: "扬帆起航", detail: "完成你的第一次出航。", symbol: "sailboat.fill", score: 10, unlockedAt: "2026年10月02日"),
-                .init(name: "碧海寻宝", detail: "找到第一张藏宝图。", symbol: "map.fill", score: 20, unlockedAt: "2026年10月05日"),
-                .init(name: "风暴中的舵手", detail: "在暴风雨中安全驾驶帆船穿过礁石区。", symbol: "wind", score: 30, unlockedAt: "2026年10月12日"),
-                .init(name: "海盗之名", detail: "击退 10 艘敌对船只。", symbol: "flag.fill", score: 40, unlockedAt: "2026年10月20日"),
-                .init(name: "藏宝图大师", detail: "集齐全部 6 张藏宝图。", symbol: "map.fill", score: 50, unlockedAt: "2026年10月28日"),
-                .init(name: "岛屿之王", detail: "占领一座属于你的岛屿。", symbol: "sun.max.fill", score: 60, unlockedAt: "2026年11月02日"),
-                .init(name: "深海秘宝", detail: "打捞起深海中的秘宝箱。", symbol: "anchor", score: 45, unlockedAt: "2026年11月10日"),
-                .init(name: "传奇船长", detail: "完成全部主线航程。", symbol: "trophy.fill", score: 100, unlockedAt: "2026年11月15日"),
+                .init(name: "扬帆起航", detail: "完成你的第一次出航。", symbol: "sailboat.fill", score: 10, unlockedAt: mockDate(2026, 10, 02)),
+                .init(name: "碧海寻宝", detail: "找到第一张藏宝图。", symbol: "map.fill", score: 20, unlockedAt: mockDate(2026, 10, 05)),
+                .init(name: "风暴中的舵手", detail: "在暴风雨中安全驾驶帆船穿过礁石区。", symbol: "wind", score: 30, unlockedAt: mockDate(2026, 10, 12)),
+                .init(name: "海盗之名", detail: "击退 10 艘敌对船只。", symbol: "flag.fill", score: 40, unlockedAt: mockDate(2026, 10, 20)),
+                .init(name: "藏宝图大师", detail: "集齐全部 6 张藏宝图。", symbol: "map.fill", score: 50, unlockedAt: mockDate(2026, 10, 28)),
+                .init(name: "岛屿之王", detail: "占领一座属于你的岛屿。", symbol: "sun.max.fill", score: 60, unlockedAt: mockDate(2026, 11, 02)),
+                .init(name: "深海秘宝", detail: "打捞起深海中的秘宝箱。", symbol: "anchor", score: 45, unlockedAt: mockDate(2026, 11, 10)),
+                .init(name: "传奇船长", detail: "完成全部主线航程。", symbol: "trophy.fill", score: 100, unlockedAt: mockDate(2026, 11, 15)),
             ])
         ),
         AchievementGame(
@@ -110,10 +110,10 @@ enum AchievementPrototypeData {
             developer: "Cloudline Sim",
             releaseYear: "2025",
             platformBadge: "XBOX SERIES X|S",
-            lastPlayed: "2026年12月26日",
+            lastPlayed: mockDate(2026, 12, 26),
             achievements: makeAchievements([
-                .init(name: "首次起飞", detail: "完成你的第一次起飞。", symbol: "airplane.departure", score: 10, unlockedAt: "2026年12月20日"),
-                .init(name: "云端巡航", detail: "在 10,000 米高度巡航 30 分钟。", symbol: "cloud.fill", score: 15, unlockedAt: "2026年12月26日"),
+                .init(name: "首次起飞", detail: "完成你的第一次起飞。", symbol: "airplane.departure", score: 10, unlockedAt: mockDate(2026, 12, 20)),
+                .init(name: "云端巡航", detail: "在 10,000 米高度巡航 30 分钟。", symbol: "cloud.fill", score: 15, unlockedAt: mockDate(2026, 12, 26)),
                 .init(name: "环球航线", detail: "完成全部 6 条国际航线。", symbol: "globe.europe.africa.fill", score: 50, progress: (1, 6)),
                 .init(name: "完美着陆", detail: "达成 20 次完美着陆。", symbol: "airplane.arrival", score: 30, progress: (9, 20)),
                 .init(name: "夜航", detail: "完成一次红眼航班。", symbol: "moon.stars.fill", score: 20),
@@ -133,7 +133,7 @@ enum AchievementPrototypeData {
             developer: "Frostpeak Works",
             releaseYear: "2024",
             platformBadge: "XBOX SERIES X|S",
-            lastPlayed: "2026年12月29日",
+            lastPlayed: mockDate(2026, 12, 29),
             achievements: makeAchievements([
                 .init(name: "登顶", detail: "登上你的第一座雪峰。", symbol: "mountain.2.fill", score: 20),
                 .init(name: "追光者", detail: "在高山上目睹一次极光。", symbol: "sparkles", score: 25),
@@ -147,6 +147,12 @@ enum AchievementPrototypeData {
         ),
     ]
 
+    static func mockDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        Calendar(identifier: .gregorian).date(
+            from: DateComponents(year: year, month: month, day: day, hour: 12)
+        ) ?? Date(timeIntervalSince1970: 0)
+    }
+
     // MARK: - Builders
 
     private struct AchievementSpec {
@@ -154,7 +160,7 @@ enum AchievementPrototypeData {
         let detail: String
         let symbol: String
         let score: Int
-        var unlockedAt: String? = nil
+        var unlockedAt: Date? = nil
         var secret: Bool = false
         var progress: (current: Int, target: Int)? = nil
     }

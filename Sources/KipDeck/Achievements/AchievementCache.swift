@@ -1,0 +1,114 @@
+import Foundation
+
+/// Persisted snapshot of an account's Xbox achievements so the UI can be opened
+/// repeatedly without calling Xbox Live every time.
+struct AchievementCache: Codable, Sendable {
+    var version: Int = 1
+    var fetchedAt: Date
+    var account: Account
+    var games: [Game]
+
+    struct Account: Codable, Sendable {
+        var xuid: String
+        var gamertag: String
+        var gamerscore: Int?
+        var avatarURL: URL?
+    }
+
+    struct Game: Codable, Sendable {
+        var titleId: String
+        var name: String
+        var developer: String?
+        var publisher: String?
+        var releaseYear: String?
+        var platformBadge: String
+        var coverURL: URL?
+        var heroURL: URL?
+        var lastPlayed: Date?
+        var playtimeMinutes: Int?
+        var achievements: [Achievement]
+    }
+
+    struct Achievement: Codable, Sendable {
+        var id: String
+        var name: String
+        var detail: String
+        var isSecret: Bool
+        var isUnlocked: Bool
+        var unlockedAt: Date?
+        var gamerscore: Int
+        var iconURL: URL?
+        var progressCurrent: Int?
+        var progressTarget: Int?
+    }
+
+    /// Maps the cached snapshot onto the view models used by the achievements window.
+    var uiGames: [AchievementGame] {
+        games.map { game in
+            AchievementGame(
+                id: game.titleId,
+                title: game.name,
+                playtime: Self.playtimeText(minutes: game.playtimeMinutes),
+                developer: game.developer?.isEmpty == false ? game.developer! : "—",
+                releaseYear: game.releaseYear ?? "",
+                platformBadge: game.platformBadge,
+                lastPlayed: game.lastPlayed,
+                achievements: game.achievements.map { item in
+                    GameAchievement(
+                        id: item.id,
+                        name: item.name,
+                        detail: item.detail,
+                        symbolName: "trophy.fill",
+                        isSecret: item.isSecret,
+                        isUnlocked: item.isUnlocked,
+                        unlockedAt: item.unlockedAt,
+                        gamerscore: item.gamerscore,
+                        progressCurrent: item.progressCurrent,
+                        progressTarget: item.progressTarget,
+                        iconURL: item.iconURL
+                    )
+                },
+                coverURL: game.coverURL,
+                heroURL: game.heroURL
+            )
+        }
+    }
+
+    private static func playtimeText(minutes: Int?) -> String? {
+        guard let minutes, minutes > 0 else { return nil }
+        let hours = Double(minutes) / 60
+        if hours >= 1 {
+            return String(format: "%.0f 小时", hours.rounded())
+        }
+        return "\(minutes) 分钟"
+    }
+}
+
+/// Reads and writes the achievements cache in Application Support.
+enum AchievementCacheStore {
+    static var fileURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base
+            .appendingPathComponent("KipDeck", isDirectory: true)
+            .appendingPathComponent("achievements-cache.json")
+    }
+
+    static func load() -> AchievementCache? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(AchievementCache.self, from: data)
+    }
+
+    static func save(_ cache: AchievementCache) throws {
+        let url = fileURL
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(cache).write(to: url, options: .atomic)
+    }
+}
