@@ -63,4 +63,17 @@ struct AchievementGame: Identifiable, Hashable {
         }
         return totalCount > 0 ? Double(unlockedCount) / Double(totalCount) : 0
     }
+
+    var mythicTotalCount: Int {
+        achievements.filter { $0.countsTowardMythic ?? true }.count
+    }
+
+    var mythicUnlockedCount: Int {
+        achievements.filter { ($0.countsTowardMythic ?? true) && $0.isUnlocked }.count
+    }
+
+    var mythicProgress: Double {
+        let total = mythicTotalCount
+        return total > 0 ? Double(mythicUnlockedCount) / Double(total) : 0
+    }
 }

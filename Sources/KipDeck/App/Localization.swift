@@ -524,6 +524,7 @@ struct AppLocalization: Equatable, Sendable {
         "查看大图": "View Full Size",
         "筛选成就": "Filter achievements",
         "神话成就": "Mythic Achievements",
+        "神话成就 %@ / %@": "Mythic %@ / %@",
         "非神话成就": "Non-Mythic Achievements",
         "关闭": "Close",
         "正在加载原图…": "Loading full-resolution image…",
