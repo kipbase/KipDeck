@@ -381,7 +381,29 @@ struct XboxAchievementFetcher: Sendable {
             }
         }
 
-        return (catalog.achievements ?? []).map { item in
+        // Legacy 360 responses carry no BaseGame/Add-on grouping. Approximate
+        // the base game as the leading achievements that add up to 1000 G;
+        // anything past that is treated as add-on content for Mythic progress.
+        let catalogItems = catalog.achievements ?? []
+        var baseGameIDs = Set<String>()
+        var runningScore = 0
+        var baseGameFinished = false
+        for item in catalogItems {
+            let score = item.gamerscore ?? 0
+            if baseGameFinished || runningScore + score > 1000 {
+                baseGameFinished = true
+                continue
+            }
+            runningScore += score
+            if let itemID = item.id {
+                baseGameIDs.insert(String(itemID))
+            }
+            if runningScore == 1000 {
+                baseGameFinished = true
+            }
+        }
+
+        return catalogItems.map { item in
             let id = item.id.map(String.init) ?? UUID().uuidString
             let earned = earnedByID[id]
             let unlocked = item.unlocked ?? earned?.unlocked ?? false
@@ -409,7 +431,7 @@ struct XboxAchievementFetcher: Sendable {
                 iconURL: iconURL,
                 progressCurrent: nil,
                 progressTarget: nil,
-                countsTowardMythic: true
+                countsTowardMythic: baseGameIDs.contains(id)
             )
         }
     }
