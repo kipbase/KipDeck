@@ -628,9 +628,9 @@ private struct AchievementRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             iconTile
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(Color.appXboxGreen.opacity(isIconHovered ? 0.9 : 0), lineWidth: 1.5)
                 )
                 .shadow(color: Color.appXboxGreen.opacity(isIconHovered ? 0.7 : 0), radius: isIconHovered ? 9 : 0)
@@ -722,13 +722,13 @@ private struct AchievementRow: View {
     @ViewBuilder
     private var iconTile: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
             if let iconURL = item.iconURL {
                 CachedRemoteImage(url: iconURL) { image in
                     image
                         .resizable()
-                        .scaledToFill()
+                        .scaledToFit()
                         .saturation(item.isUnlocked ? 1 : 0)
                         .opacity(item.isUnlocked ? 1 : 0.45)
                 } placeholder: {
@@ -738,8 +738,10 @@ private struct AchievementRow: View {
                 fallbackIcon
             }
         }
-        .frame(width: 58, height: 58)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        // Xbox achievement icons are 16:9 landscape artwork; show full art
+        // at its native aspect ratio instead of cropping to a square.
+        .frame(width: 104, height: 104 * 9.0 / 16.0)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var fallbackIcon: some View {
