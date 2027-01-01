@@ -184,6 +184,11 @@ extension Color {
     )
 
     static let appOrange = Color(red: 0.78, green: 0.45, blue: 0.09)
+    /// Gold used for Mythic achievement accents (crown, progress bar, 100%).
+    static let appMythicGold = Color.adaptive(
+        light: NSColor(red: 0.72, green: 0.50, blue: 0.06, alpha: 1),
+        dark: NSColor(red: 0.96, green: 0.76, blue: 0.24, alpha: 1)
+    )
     static let appRed = Color(red: 0.76, green: 0.29, blue: 0.23)
 
     static let appOffTag = Color.adaptive(

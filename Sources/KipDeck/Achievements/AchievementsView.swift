@@ -644,7 +644,7 @@ private struct GameHeroHeader: View {
                 HStack(spacing: 4) {
                     Image(systemName: "crown.fill")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.appOrange)
+                        .foregroundStyle(Color.appMythicGold)
                     Text(l10n.f("神话成就 %@ / %@", "\(game.mythicUnlockedCount)", "\(game.mythicTotalCount)"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.appTextPrimary)
@@ -652,10 +652,10 @@ private struct GameHeroHeader: View {
                 Spacer(minLength: 4)
                 Text("\(Int((game.mythicProgress * 100).rounded()))%")
                     .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(game.mythicProgress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+                    .foregroundStyle(game.mythicProgress >= 1 ? Color.appMythicGold : Color.appTextSecondary)
             }
 
-            AchievementProgressBar(progress: game.mythicProgress, height: 5, tint: Color.appOrange)
+            AchievementProgressBar(progress: game.mythicProgress, height: 5, tint: Color.appMythicGold)
         }
     }
 }
