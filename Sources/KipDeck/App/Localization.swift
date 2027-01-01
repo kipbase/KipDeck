@@ -526,6 +526,7 @@ struct AppLocalization: Equatable, Sendable {
         "选择左侧的游戏查看成就": "Select a game on the left to view its achievements",
         "成就进度": "Achievement Progress",
         "上次游玩：%@": "Last played: %@",
+        "游戏时间 %@": "Playtime %@",
         "%@ / %@ 成就": "%@ / %@ achievements",
         "%@ / %@ 项": "%@ / %@ items",
         "没有符合条件的成就": "No achievements match this filter",

@@ -195,14 +195,16 @@ struct AchievementsView: View {
     private var detailPane: some View {
         if let game = selectedGame {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    GameHeaderCard(game: game)
-                    controlsRow(for: game)
-                    achievementsList(for: game)
+                VStack(alignment: .leading, spacing: 0) {
+                    GameHeroHeader(game: game)
+                    VStack(alignment: .leading, spacing: 14) {
+                        controlsRow(for: game)
+                        achievementsList(for: game)
+                    }
+                    .padding(.horizontal, 26)
+                    .padding(.top, 4)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 26)
-                .padding(.top, 22)
-                .padding(.bottom, 28)
             }
         } else {
             VStack(spacing: 10) {
@@ -321,106 +323,142 @@ private struct GameListRow: View {
     }
 }
 
-// MARK: - Header card
+// MARK: - Hero header
 
-private struct GameHeaderCard: View {
+private struct GameHeroHeader: View {
     let game: AchievementGame
 
     @Environment(\.localization) private var l10n
 
+    private let heroHeight: CGFloat = 300
+
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            GameCoverView(assetName: game.coverAsset, cornerRadius: 12)
-                .frame(width: 104, height: 138)
+        ZStack(alignment: .bottomLeading) {
+            GeometryReader { proxy in
+                heroImage
+                    .frame(width: proxy.size.width, height: heroHeight)
+                    .clipped()
+            }
+            .frame(height: heroHeight)
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(game.title)
-                            .font(.system(size: 23, weight: .bold))
-                            .foregroundStyle(Color.appTextPrimary)
-                            .lineLimit(2)
-                        HStack(spacing: 8) {
-                            Text(game.platformBadge)
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule().fill(
-                                        LinearGradient(
-                                            colors: [Color.appXboxGreenBright, Color.appXboxGreen],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
+            LinearGradient(
+                stops: [
+                    .init(color: Color.appBackground.opacity(0.0), location: 0.0),
+                    .init(color: Color.appBackground.opacity(0.08), location: 0.36),
+                    .init(color: Color.appBackground.opacity(0.66), location: 0.68),
+                    .init(color: Color.appBackground.opacity(0.95), location: 0.88),
+                    .init(color: Color.appBackground, location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(game.title)
+                    .font(.system(size: 29, weight: .bold))
+                    .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+
+                HStack(spacing: 8) {
+                    Text(game.platformBadge)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            Capsule().fill(
+                                LinearGradient(
+                                    colors: [Color.appXboxGreenBright, Color.appXboxGreen],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
                                 )
-                            Text("\(game.developer) · \(game.releaseYear)")
-                                .font(.system(size: 12))
-                                .foregroundStyle(Color.appTextSecondary)
-                                .lineLimit(1)
-                        }
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Button {
-                        // Design prototype: wired to the real refresh action later.
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.appTextPrimary)
-                            .frame(width: 34, height: 34)
-                            .contentShape(Circle())
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(l10n.t("刷新成就"))
+                            )
+                        )
+                    Text("\(game.developer) · \(game.releaseYear)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
                 }
 
+                progressBlock
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 26)
+            .padding(.bottom, 8)
+        }
+        .frame(height: heroHeight)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            Button {
+                // Design prototype: wired to the real refresh action later.
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                    .frame(width: 34, height: 34)
+                    .contentShape(Circle())
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help(l10n.t("刷新成就"))
+            .padding(.top, 16)
+            .padding(.trailing, 22)
+        }
+    }
+
+    @ViewBuilder
+    private var heroImage: some View {
+        if let asset = game.heroAsset ?? game.coverAsset {
+            Image(asset)
+                .resizable()
+                .scaledToFill()
+        } else {
+            LinearGradient(
+                colors: [Color.appFillStrong, Color.appFill],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+
+    private var progressBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(spacing: 4) {
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.appAccentText)
+                    Text(l10n.f("%@ / %@ 成就", "\(game.unlockedCount)", "\(game.totalCount)"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.appTextPrimary)
+                }
+                Text("\(game.unlockedGamerscore) / \(game.totalGamerscore) G")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color.appTextSecondary)
+                Spacer(minLength: 8)
+                Text("\(Int((game.progress * 100).rounded()))%")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.appAccentText)
+            }
+
+            AchievementProgressBar(progress: game.progress, height: 6)
+
+            HStack(spacing: 16) {
+                if let playtime = game.playtime {
+                    Label(l10n.f("游戏时间 %@", playtime), systemImage: "clock")
+                        .lineLimit(1)
+                }
                 if let lastPlayed = game.lastPlayed {
-                    HStack(spacing: 4) {
-                        Image(systemName: "clock")
-                            .font(.system(size: 10.5))
-                        Text(l10n.f("上次游玩：%@", lastPlayed))
-                            .font(.system(size: 11.5))
-                    }
-                    .foregroundStyle(Color.appTextTertiary)
-                }
-
-                Spacer(minLength: 6)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(l10n.t("成就进度"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Color.appTextSecondary)
-                        Spacer()
-                        Text("\(Int((game.progress * 100).rounded()))%")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.appAccentText)
-                    }
-                    AchievementProgressBar(progress: game.progress, height: 6)
-                    HStack(spacing: 14) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "trophy.fill")
-                                .font(.system(size: 10))
-                                .foregroundStyle(Color.appAccentText)
-                            Text(l10n.f("%@ / %@ 成就", "\(game.unlockedCount)", "\(game.totalCount)"))
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Color.appTextPrimary)
-                        }
-                        Text("\(game.unlockedGamerscore) / \(game.totalGamerscore) G")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.appTextSecondary)
-                    }
+                    Label(l10n.f("上次游玩：%@", lastPlayed), systemImage: "calendar")
+                        .lineLimit(1)
                 }
             }
-            .frame(minHeight: 138, alignment: .topLeading)
+            .font(.system(size: 11.5))
+            .foregroundStyle(Color.appTextTertiary)
+            .padding(.top, 1)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(cornerRadius: 16)
     }
 }
 

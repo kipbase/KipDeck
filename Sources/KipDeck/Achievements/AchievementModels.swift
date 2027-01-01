@@ -23,6 +23,8 @@ struct AchievementGame: Identifiable, Hashable {
     let id: String
     let title: String
     let coverAsset: String?
+    let heroAsset: String?
+    let playtime: String?
     let developer: String
     let releaseYear: String
     let platformBadge: String
