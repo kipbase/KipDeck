@@ -341,6 +341,12 @@ private struct GameListRow: View {
     @Environment(\.showAchievementPreview) private var showPreview
     @State private var isCoverHovered = false
 
+    /// Only the selected game's cover advertises (and opens) the lightbox;
+    /// other covers behave like the rest of the row and select the game.
+    private var showsCoverGlow: Bool {
+        isSelected && isCoverHovered
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             // Xbox box art is 2:3 portrait; show it uncropped and let the
@@ -350,18 +356,20 @@ private struct GameListRow: View {
                 .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.appXboxGreen.opacity(isCoverHovered ? 0.9 : 0), lineWidth: 1.5)
+                        .strokeBorder(Color.appXboxGreen.opacity(showsCoverGlow ? 0.9 : 0), lineWidth: 1.5)
                 )
-                .shadow(color: Color.appXboxGreen.opacity(isCoverHovered ? 0.7 : 0), radius: isCoverHovered ? 9 : 0)
-                .scaleEffect(isCoverHovered ? 1.03 : 1)
-                .animation(.easeOut(duration: 0.16), value: isCoverHovered)
+                .shadow(color: Color.appXboxGreen.opacity(showsCoverGlow ? 0.7 : 0), radius: showsCoverGlow ? 9 : 0)
+                .scaleEffect(showsCoverGlow ? 1.03 : 1)
+                .animation(.easeOut(duration: 0.16), value: showsCoverGlow)
                 .onHover { isCoverHovered = $0 }
                 .onTapGesture {
-                    if let url = game.coverURL {
+                    if isSelected, let url = game.coverURL {
                         showPreview(originalResolutionURL(url), .cover)
+                    } else {
+                        action()
                     }
                 }
-                .help(l10n.t("查看大图"))
+                .help(isSelected ? l10n.t("查看大图") : game.title)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -754,7 +762,14 @@ private struct AchievementImageLightbox: View {
             }
             .padding(14)
         }
-        .cardBackground(cornerRadius: 16)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.appSidebar)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.appStroke, lineWidth: 1)
+        )
         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
     }
 }
