@@ -87,6 +87,16 @@ struct XboxAchievementFetcher: Sendable {
                 games[index].isMythic = flag
             }
         }
+        let badgesByTitle = Dictionary(
+            titles.compactMap { title in title.devices.map { (title.titleId, Self.platformBadges(devices: $0)) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for index in games.indices {
+            if let badges = badgesByTitle[games[index].titleId] {
+                games[index].platformBadges = badges
+                games[index].platformBadge = badges.first ?? games[index].platformBadge
+            }
+        }
 
         // Playtime comes from the userstats batch endpoint (MinutesPlayed).
         let titleIds = Array(withAchievements.prefix(maxDetailTitles)).map(\.titleId)
@@ -232,6 +242,7 @@ struct XboxAchievementFetcher: Sendable {
                 publisher: title.detail?.publisherName,
                 releaseYear: releaseYear(from: title.detail?.releaseDate),
                 platformBadge: platformBadge(devices: title.devices),
+                platformBadges: platformBadges(devices: title.devices),
                 coverURL: coverURL(for: title),
                 heroURL: heroURL(for: title),
                 lastPlayed: Self.parseDate(title.titleHistory?.lastTimePlayed),
@@ -431,12 +442,18 @@ struct XboxAchievementFetcher: Sendable {
     // MARK: - Mapping helpers
 
     private static func platformBadge(devices: [String]?) -> String {
+        platformBadges(devices: devices).first ?? "XBOX"
+    }
+
+    private static func platformBadges(devices: [String]?) -> [String] {
         let devices = devices ?? []
-        if devices.contains("XboxSeries") { return "XBOX SERIES X|S" }
-        if devices.contains("XboxOne") { return "XBOX ONE" }
-        if devices.contains("Xbox360") { return "XBOX 360" }
-        if devices.contains("PC") { return "XBOX ON PC" }
-        return "XBOX"
+        var badges: [String] = []
+        if devices.contains("XboxSeries") { badges.append("XBOX SERIES X|S") }
+        if devices.contains("XboxOne") { badges.append("XBOX ONE") }
+        if devices.contains("Xbox360") { badges.append("XBOX 360") }
+        if devices.contains("PC") || devices.contains("Win32") { badges.append("XBOX ON PC") }
+        if devices.contains("Mobile") { badges.append("XBOX MOBILE") }
+        return badges.isEmpty ? ["XBOX"] : badges
     }
 
     private static func releaseYear(from raw: String?) -> String? {

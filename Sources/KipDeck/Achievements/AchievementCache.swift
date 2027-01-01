@@ -22,6 +22,8 @@ struct AchievementCache: Codable, Sendable {
         var publisher: String?
         var releaseYear: String?
         var platformBadge: String
+        /// All platform tags supported by the title (derived from `devices`).
+        var platformBadges: [String]?
         var coverURL: URL?
         var heroURL: URL?
         var lastPlayed: Date?
@@ -57,6 +59,7 @@ struct AchievementCache: Codable, Sendable {
                 developer: game.developer?.isEmpty == false ? game.developer! : "—",
                 releaseYear: game.releaseYear ?? "",
                 platformBadge: game.platformBadge,
+                platformBadges: game.platformBadges,
                 lastPlayed: game.lastPlayed,
                 isMythic: game.isMythic ?? false,
                 achievements: game.achievements.map { item in

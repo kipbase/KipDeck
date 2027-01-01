@@ -522,7 +522,6 @@ struct AppLocalization: Equatable, Sendable {
         "已完成": "Completed",
         "神话": "Mythic",
         "查看大图": "View Full Size",
-        "平台标签预览": "Platform Badge Preview",
         "筛选成就": "Filter achievements",
         "神话成就": "Mythic Achievements",
         "非神话成就": "Non-Mythic Achievements",

@@ -28,11 +28,18 @@ struct AchievementGame: Identifiable, Hashable {
     let developer: String
     let releaseYear: String
     let platformBadge: String
+    /// Every platform tag the title supports, e.g. ["XBOX SERIES X|S", "XBOX ON PC"].
+    var platformBadges: [String]? = nil
     var lastPlayed: Date? = nil
     var isMythic: Bool = false
     let achievements: [GameAchievement]
     var coverURL: URL? = nil
     var heroURL: URL? = nil
+
+    var displayBadges: [String] {
+        if let platformBadges, !platformBadges.isEmpty { return platformBadges }
+        return [platformBadge]
+    }
 
     var unlockedCount: Int {
         achievements.filter(\.isUnlocked).count

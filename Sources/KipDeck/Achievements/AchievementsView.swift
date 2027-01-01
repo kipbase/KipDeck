@@ -274,12 +274,6 @@ struct AchievementsView: View {
         if let game = selectedGame {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if ProcessInfo.processInfo.environment["KIPDECK_MOCK_UI"] == "1" {
-                        badgePreviewStrip
-                            .padding(.horizontal, 26)
-                            .padding(.top, 18)
-                            .padding(.bottom, 12)
-                    }
                     GameHeroHeader(game: game)
                     VStack(alignment: .leading, spacing: 14) {
                         controlsRow(for: game)
@@ -301,24 +295,6 @@ struct AchievementsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    /// Temporary mock-only strip that shows every platform badge variant so
-    /// the styling can be reviewed in context.
-    private var badgePreviewStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(l10n.t("平台标签预览"))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.appTextTertiary)
-            HStack(spacing: 8) {
-                ForEach(["XBOX SERIES X|S", "XBOX ONE", "XBOX 360", "XBOX ON PC", "XBOX"], id: \.self) { badge in
-                    PlatformBadge(text: badge)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .cardBackground(cornerRadius: 12)
     }
 
     private func controlsRow(for game: AchievementGame) -> some View {
@@ -525,7 +501,9 @@ private struct GameHeroHeader: View {
                         .minimumScaleFactor(0.7)
 
                     HStack(spacing: 8) {
-                        PlatformBadge(text: game.platformBadge)
+                        ForEach(game.displayBadges, id: \.self) { badge in
+                            PlatformBadge(text: badge)
+                        }
                         Text("\(game.developer) · \(game.releaseYear)")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Color.appTextSecondary)
