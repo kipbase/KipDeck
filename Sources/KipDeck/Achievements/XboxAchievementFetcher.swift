@@ -18,15 +18,17 @@ struct XboxAchievementFetcher: Sendable {
         log("profile \(profile.gamertag) gamerscore=\(profile.gamerscore ?? -1) xuidMatch=\(profile.xuid == account.xuid)")
 
         let titles = try await fetchTitleHistory(client: client)
-        // TitleHub's `totalAchievements` is unreliable here (often 0), so key off
-        // any recorded progress instead.
+        // Include every title that exposes an achievement summary, even with
+        // zero progress, so games that were only briefly played still show up.
         let withAchievements = titles.filter { title in
             guard let summary = title.achievement else { return false }
-            return (summary.currentGamerscore ?? 0) > 0
+            return (summary.totalGamerscore ?? 0) > 0
+                || (summary.totalAchievements ?? 0) > 0
+                || (summary.currentGamerscore ?? 0) > 0
                 || (summary.currentAchievements ?? 0) > 0
                 || (summary.progressPercentage ?? 0) > 0
         }
-        log("title history: \(titles.count) titles, \(withAchievements.count) with progress")
+        log("title history: \(titles.count) titles, \(withAchievements.count) with achievements")
 
         let xuid = account.xuid
         // Resume: keep games already present in the cached snapshot so a retry
