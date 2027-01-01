@@ -285,11 +285,13 @@ private struct GameListRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 8)
-                    .frame(width: 46, height: 46)
+            HStack(spacing: 12) {
+                // Xbox box art is 2:3 portrait; show it uncropped and let the
+                // row grow to fit it.
+                GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 6)
+                    .frame(width: 58, height: 87)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(game.title)
                             .font(.system(size: 12.5, weight: .semibold))
@@ -310,7 +312,7 @@ private struct GameListRow: View {
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 7)
+            .padding(.vertical, 8)
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .glassEffect(
                 isSelected
