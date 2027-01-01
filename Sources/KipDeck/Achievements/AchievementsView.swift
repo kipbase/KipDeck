@@ -1,5 +1,38 @@
 import SwiftUI
 
+// MARK: - Image preview
+
+private enum AchievementPreviewKind: Sendable {
+    case icon
+    case cover
+}
+
+private struct AchievementPreviewItem: Identifiable {
+    let id = UUID()
+    let url: URL
+    let kind: AchievementPreviewKind
+}
+
+private struct AchievementPreviewActionKey: EnvironmentKey {
+    static let defaultValue: @MainActor @Sendable (URL, AchievementPreviewKind) -> Void = { _, _ in }
+}
+
+private extension EnvironmentValues {
+    var showAchievementPreview: @MainActor @Sendable (URL, AchievementPreviewKind) -> Void {
+        get { self[AchievementPreviewActionKey.self] }
+        set { self[AchievementPreviewActionKey.self] = newValue }
+    }
+}
+
+/// Strips the CDN resize/format parameters so the original artwork is fetched.
+private func originalResolutionURL(_ url: URL) -> URL {
+    guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+    components.queryItems = components.queryItems?.filter {
+        !["w", "h", "mode", "format", "q"].contains($0.name)
+    }
+    return components.url ?? url
+}
+
 // MARK: - Filters
 
 enum AchievementGameFilter: String, CaseIterable, Identifiable {
@@ -51,6 +84,7 @@ struct AchievementsView: View {
     @State private var searchText = ""
     @State private var gameFilter: AchievementGameFilter = .all
     @State private var statusFilter: AchievementStatusFilter = .all
+    @State private var previewItem: AchievementPreviewItem?
 
     private var filteredGames: [AchievementGame] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -75,14 +109,31 @@ struct AchievementsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-                .frame(width: 320)
-            Rectangle()
-                .fill(Color.appDivider)
-                .frame(width: 1)
-            detailPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ZStack {
+            HStack(spacing: 0) {
+                sidebar
+                    .frame(width: 320)
+                Rectangle()
+                    .fill(Color.appDivider)
+                    .frame(width: 1)
+                detailPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .environment(\.showAchievementPreview) { url, kind in
+                withAnimation(.easeOut(duration: 0.16)) {
+                    previewItem = AchievementPreviewItem(url: url, kind: kind)
+                }
+            }
+
+            if let previewItem {
+                AchievementImageLightbox(item: previewItem) {
+                    withAnimation(.easeOut(duration: 0.16)) {
+                        self.previewItem = nil
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(1)
+            }
         }
         .background(AppAmbientBackground())
         .frame(minWidth: 920, minHeight: 600)
@@ -287,46 +338,52 @@ private struct GameListRow: View {
     let action: () -> Void
 
     @Environment(\.localization) private var l10n
+    @Environment(\.showAchievementPreview) private var showPreview
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                // Xbox box art is 2:3 portrait; show it uncropped and let the
-                // row grow to fit it.
-                GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 6)
-                    .frame(width: 58, height: 87)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(game.title)
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(Color.appTextPrimary)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text("\(Int((game.progress * 100).rounded()))%")
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                            .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+        HStack(spacing: 12) {
+            // Xbox box art is 2:3 portrait; show it uncropped and let the
+            // row grow to fit it.
+            GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 6)
+                .frame(width: 58, height: 87)
+                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .onTapGesture {
+                    if let url = game.coverURL {
+                        showPreview(originalResolutionURL(url), .cover)
                     }
-
-                    AchievementProgressBar(progress: game.progress, height: 3)
-
-                    Text("\(game.unlockedCount)/\(game.totalCount) \(l10n.t("成就")) · \(game.unlockedGamerscore)/\(game.totalGamerscore) G")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .lineLimit(1)
                 }
+                .help(l10n.t("查看大图"))
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(game.title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(Int((game.progress * 100).rounded()))%")
+                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(game.progress >= 1 ? Color.appAccentText : Color.appTextSecondary)
+                }
+
+                AchievementProgressBar(progress: game.progress, height: 3)
+
+                Text("\(game.unlockedCount)/\(game.totalCount) \(l10n.t("成就")) · \(game.unlockedGamerscore)/\(game.totalGamerscore) G")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .glassEffect(
-                isSelected
-                    ? .regular.tint(Color.appSelectionGlass).interactive()
-                    : .identity,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .glassEffect(
+            isSelected
+                ? .regular.tint(Color.appSelectionGlass).interactive()
+                : .identity,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .onTapGesture(perform: action)
     }
 }
 
@@ -492,10 +549,18 @@ private struct AchievementRow: View {
     let item: GameAchievement
 
     @Environment(\.localization) private var l10n
+    @Environment(\.showAchievementPreview) private var showPreview
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             iconTile
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .onTapGesture {
+                    if let url = item.iconURL {
+                        showPreview(originalResolutionURL(url), .icon)
+                    }
+                }
+                .help(l10n.t("查看大图"))
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -602,6 +667,80 @@ private struct AchievementRow: View {
     }
 }
 
+// MARK: - Image lightbox
+
+private struct AchievementImageLightbox: View {
+    let item: AchievementPreviewItem
+    let dismiss: () -> Void
+
+    @Environment(\.localization) private var l10n
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: dismiss)
+
+            panel
+                .overlay(alignment: .topTrailing) {
+                    Button(action: dismiss) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: 10, y: -10)
+                    .help(l10n.t("关闭"))
+                }
+        }
+        .onKeyPress(.escape) {
+            dismiss()
+            return .handled
+        }
+    }
+
+    private var panel: some View {
+        ZStack {
+            AsyncImage(url: item.url) { phase in
+                switch phase {
+                case .success(let image):
+                    image
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 440, maxHeight: 440)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                case .failure:
+                    VStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 22))
+                            .foregroundStyle(Color.appTextTertiary)
+                        Text(l10n.t("原图加载失败"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                    .frame(width: 260, height: 150)
+                default:
+                    VStack(spacing: 10) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(l10n.t("正在加载原图…"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                    .frame(width: 260, height: 170)
+                }
+            }
+            .padding(14)
+        }
+        .cardBackground(cornerRadius: 16)
+        .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
+    }
+}
+
 // MARK: - Shared pieces
 
 /// Shows artwork from the local image cache when available, otherwise loads it
@@ -610,6 +749,8 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
     let url: URL
     private let content: (Image) -> Content
     private let placeholder: () -> Placeholder
+
+    @State private var downloaded: NSImage?
 
     init(
         url: URL,
@@ -622,17 +763,30 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
     }
 
     var body: some View {
-        if let cached = AchievementImageStore.cachedImage(for: url) {
-            content(Image(nsImage: cached))
-        } else {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    content(image)
-                } else {
-                    placeholder()
-                }
+        Group {
+            if let cached = AchievementImageStore.cachedImage(for: url) ?? downloaded {
+                content(Image(nsImage: cached))
+            } else {
+                placeholder()
+                    .task(id: url) {
+                        await downloadIfNeeded()
+                    }
             }
         }
+    }
+
+    /// Pulls the image on demand and writes it to the on-disk store so later
+    /// launches render it offline.
+    private func downloadIfNeeded() async {
+        guard downloaded == nil, !AchievementImageStore.hasFile(for: url) else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let image = NSImage(data: data) else { return }
+        AchievementImageStore.store(data: data, for: url)
+        downloaded = image
     }
 }
 

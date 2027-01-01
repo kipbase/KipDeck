@@ -269,7 +269,7 @@ struct XboxAchievementFetcher: Sendable {
                 isUnlocked: unlocked,
                 unlockedAt: parseDate(item.progression?.timeUnlocked),
                 gamerscore: reward,
-                iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 128, height: 128, format: "png") },
+                iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 320, height: 320, format: "png") },
                 progressCurrent: unlocked ? nil : progressCurrent,
                 progressTarget: unlocked ? nil : progressTarget
             )
