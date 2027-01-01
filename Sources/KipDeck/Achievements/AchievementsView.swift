@@ -768,7 +768,7 @@ private struct AchievementRow: View {
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 13) {
                 HStack(spacing: 2) {
                     Text("\(item.gamerscore)")
                     Image("GamerscoreBadge")
@@ -789,6 +789,7 @@ private struct AchievementRow: View {
                         .fixedSize()
                 }
             }
+            .frame(minHeight: 73.5, alignment: .topTrailing)
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 11)
