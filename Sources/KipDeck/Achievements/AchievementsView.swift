@@ -688,6 +688,17 @@ private struct AchievementRow: View {
     @Environment(\.localization) private var l10n
     @Environment(\.showAchievementPreview) private var showPreview
     @State private var isIconHovered = false
+    /// Secret locked achievements stay blurred until tapped; the reveal is
+    /// intentionally session-local and resets when the row is recreated.
+    @State private var isSecretRevealed = false
+
+    private var hidesSecret: Bool {
+        item.isSecret && !item.isUnlocked && !isSecretRevealed
+    }
+
+    private var showsIconGlow: Bool {
+        isIconHovered && !hidesSecret
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -695,25 +706,27 @@ private struct AchievementRow: View {
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.appXboxGreen.opacity(isIconHovered ? 0.9 : 0), lineWidth: 1.5)
+                        .strokeBorder(Color.appXboxGreen.opacity(showsIconGlow ? 0.9 : 0), lineWidth: 1.5)
                 )
-                .shadow(color: Color.appXboxGreen.opacity(isIconHovered ? 0.7 : 0), radius: isIconHovered ? 9 : 0)
-                .scaleEffect(isIconHovered ? 1.04 : 1)
-                .animation(.easeOut(duration: 0.16), value: isIconHovered)
+                .shadow(color: Color.appXboxGreen.opacity(showsIconGlow ? 0.7 : 0), radius: showsIconGlow ? 9 : 0)
+                .scaleEffect(showsIconGlow ? 1.04 : 1)
+                .animation(.easeOut(duration: 0.16), value: showsIconGlow)
                 .onHover { isIconHovered = $0 }
                 .onTapGesture {
-                    if let url = item.iconURL {
+                    if hidesSecret {
+                        revealSecret()
+                    } else if let url = item.iconURL {
                         showPreview(originalResolutionURL(url), .icon, item.name)
                     }
                 }
-                .help(l10n.t("查看大图"))
+                .help(hidesSecret ? l10n.t("点击显示此成就") : l10n.t("查看大图"))
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(displayName)
                         .font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(item.isUnlocked ? Color.appTextPrimary : Color.appTextSecondary)
-                    if item.isSecret, !item.isUnlocked {
+                    if hidesSecret {
                         Image(systemName: "lock.fill")
                             .font(.system(size: 9))
                             .foregroundStyle(Color.appTextTertiary)
@@ -729,6 +742,7 @@ private struct AchievementRow: View {
                 if let current = item.progressCurrent,
                    let target = item.progressTarget,
                    !item.isUnlocked,
+                   !hidesSecret,
                    target > 0 {
                     HStack(spacing: 8) {
                         AchievementProgressBar(
@@ -766,19 +780,28 @@ private struct AchievementRow: View {
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(cornerRadius: 12)
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onTapGesture {
+            if hidesSecret { revealSecret() }
+        }
     }
 
-    private var displaysSecret: Bool {
-        item.isSecret && !item.isUnlocked
+    private func revealSecret() {
+        withAnimation(.easeOut(duration: 0.18)) {
+            isSecretRevealed = true
+        }
     }
 
     private var displayName: String {
-        displaysSecret ? l10n.t("秘密成就") : item.name
+        hidesSecret ? l10n.t("秘密成就") : item.name
     }
 
     private var displayDetail: String {
-        if displaysSecret {
-            return item.detail.isEmpty ? l10n.t("继续游玩以解锁这个秘密成就。") : item.detail
+        if hidesSecret {
+            return l10n.t("点击显示此成就")
+        }
+        if item.isSecret, !item.isUnlocked, item.detail.isEmpty {
+            return l10n.t("继续游玩以解锁这个秘密成就。")
         }
         return item.detail
     }
@@ -795,16 +818,23 @@ private struct AchievementRow: View {
                         .scaledToFit()
                         .saturation(item.isUnlocked ? 1 : 0)
                         .opacity(item.isUnlocked ? 1 : 0.45)
+                        .blur(radius: hidesSecret ? 6 : 0)
                 } placeholder: {
                     fallbackIcon
                 }
             } else {
                 fallbackIcon
+                    .blur(radius: hidesSecret ? 4 : 0)
+            }
+            if hidesSecret {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color.appTextSecondary)
             }
         }
         // Xbox achievement icons are 16:9 landscape artwork; show full art
         // at its native aspect ratio instead of cropping to a square.
-        .frame(width: 104, height: 104 * 9.0 / 16.0)
+        .frame(width: 130.5, height: 73.5)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 

@@ -546,6 +546,7 @@ struct AppLocalization: Equatable, Sendable {
         "解锁于 %@": "Unlocked %@",
         "刷新成就": "Refresh achievements",
         "秘密成就": "Secret Achievement",
+        "点击显示此成就": "Click to reveal this achievement",
         "继续游玩以解锁这个秘密成就。": "Keep playing to unlock this secret achievement.",
     ]
 }
