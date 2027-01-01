@@ -5,6 +5,30 @@ All notable changes to KipDeck are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/) and the format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2027-01-01
+
+### Added
+
+- Account achievements window with a game list (search, All / In Progress / Completed / Mythic filters) and per-game achievement details.
+- Achievement progress overview with separate overall and Mythic progress bars, plus a Mythic completion badge for completed titles.
+- Per-achievement completion rarity ("x% of players unlocked this achievement") from the modern achievements service.
+- Secret achievements stay blurred with a locked description until clicked, then reveal their artwork, title, and description for the current session.
+- Full-resolution artwork previews for achievement icons, cover art, and hero art, with an in-app viewer and save-to-Downloads panel.
+- Xbox 360 game support (including Gears of War 2), with full achievement lists, gear-score artwork, and an approximated base-game grouping based on the original 1000 G.
+- Offline-first achievement cache with on-demand artwork downloads and incremental refreshing.
+- Added an extracted  gamerscore G badge used in the account header and achievement scores.
+
+### Changed
+
+- Achievement list rows now show 16:9 artwork at a larger size, with aligned title, description, progress, score, and rarity columns.
+- Reworked account header gamerscore display to use the G badge instead of a green trophy and trailing "G".
+
+### Fixed
+
+- Fixed achievement artwork mixing between games when switching titles.
+- Fixed the empty first popup in the achievement scope filter menu.
+- Fixed mythic progress colors so percentages are green only at 100%, and gold for completed Mythic progress.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added
