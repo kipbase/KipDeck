@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // MARK: - Image preview
@@ -881,7 +882,7 @@ private struct AchievementImageLightbox: View {
             }
             .buttonStyle(.plain)
             .disabled(saveState == .saved)
-            .help(saveState == .failed ? l10n.t("保存失败") : l10n.t("保存到下载文件夹"))
+            .help(saveState == .failed ? l10n.t("保存失败") : l10n.t("保存图片…"))
         }
     }
 
@@ -905,12 +906,14 @@ private struct AchievementImageLightbox: View {
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads", isDirectory: true)
         let base = sanitizedFileName(item.name.isEmpty ? "Xbox Image" : item.name)
         let ext = imageFileExtension(for: data)
-        var target = downloads.appendingPathComponent("\(base).\(ext)")
-        var suffix = 2
-        while FileManager.default.fileExists(atPath: target.path) {
-            target = downloads.appendingPathComponent("\(base) (\(suffix)).\(ext)")
-            suffix += 1
-        }
+
+        let panel = NSSavePanel()
+        panel.directoryURL = downloads
+        panel.nameFieldStringValue = "\(base).\(ext)"
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        guard panel.runModal() == .OK, let target = panel.url else { return }
+
         do {
             try data.write(to: target, options: .atomic)
             saveState = .saved
