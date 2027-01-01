@@ -415,14 +415,12 @@ private struct GameHeroHeader: View {
                 .resizable()
                 .scaledToFill()
         } else if let url = game.heroURL ?? game.coverURL {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    heroPlaceholder
-                }
+            CachedRemoteImage(url: url) { image in
+                image
+                    .resizable()
+                    .scaledToFill()
+            } placeholder: {
+                heroPlaceholder
             }
         } else if let asset = game.coverAsset {
             Image(asset)
@@ -572,16 +570,14 @@ private struct AchievementRow: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(item.isUnlocked ? Color.appFillStrong : Color.appFill)
             if let iconURL = item.iconURL {
-                AsyncImage(url: iconURL) { phase in
-                    if let image = phase.image {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .saturation(item.isUnlocked ? 1 : 0)
-                            .opacity(item.isUnlocked ? 1 : 0.45)
-                    } else {
-                        fallbackIcon
-                    }
+                CachedRemoteImage(url: iconURL) { image in
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .saturation(item.isUnlocked ? 1 : 0)
+                        .opacity(item.isUnlocked ? 1 : 0.45)
+                } placeholder: {
+                    fallbackIcon
                 }
             } else {
                 fallbackIcon
@@ -600,6 +596,38 @@ private struct AchievementRow: View {
 
 // MARK: - Shared pieces
 
+/// Shows artwork from the local image cache when available, otherwise loads it
+/// remotely with `AsyncImage` (which uses the shared URL cache).
+private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
+    let url: URL
+    private let content: (Image) -> Content
+    private let placeholder: () -> Placeholder
+
+    init(
+        url: URL,
+        @ViewBuilder content: @escaping (Image) -> Content,
+        @ViewBuilder placeholder: @escaping () -> Placeholder
+    ) {
+        self.url = url
+        self.content = content
+        self.placeholder = placeholder
+    }
+
+    var body: some View {
+        if let cached = AchievementImageStore.cachedImage(for: url) {
+            content(Image(nsImage: cached))
+        } else {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    content(image)
+                } else {
+                    placeholder()
+                }
+            }
+        }
+    }
+}
+
 private struct GameCoverView: View {
     let assetName: String?
     var url: URL? = nil
@@ -614,14 +642,12 @@ private struct GameCoverView: View {
                     .resizable()
                     .scaledToFill()
             } else if let url {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        placeholder
-                    }
+                CachedRemoteImage(url: url) { image in
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } placeholder: {
+                    placeholder
                 }
             } else {
                 placeholder

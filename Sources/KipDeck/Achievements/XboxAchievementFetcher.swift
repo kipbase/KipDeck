@@ -67,6 +67,19 @@ struct XboxAchievementFetcher: Sendable {
 
         games.sort { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
 
+        // Pull artwork into the local cache so the window opens offline.
+        var imageURLs: [URL] = []
+        var seenImages = Set<URL>()
+        for game in games {
+            let urls = [game.heroURL, game.coverURL].compactMap { $0 }
+                + game.achievements.compactMap(\.iconURL)
+            for url in urls where seenImages.insert(url).inserted {
+                imageURLs.append(url)
+            }
+        }
+        let imageSummary = await AchievementImageStore.download(urls: imageURLs, log: log)
+        log("images: downloaded \(imageSummary.downloaded), skipped \(imageSummary.skipped), failed \(imageSummary.failed) of \(imageURLs.count)")
+
         let avatarURL = profile.pictureURL.flatMap { Self.sizedAvatarURL($0, size: 128) } ?? profile.pictureURL
         return AchievementCache(
             fetchedAt: Date(),
@@ -170,7 +183,7 @@ struct XboxAchievementFetcher: Sendable {
                 isUnlocked: unlocked,
                 unlockedAt: parseDate(item.progression?.timeUnlocked),
                 gamerscore: reward,
-                iconURL: icon.flatMap(xboxHTTPSURL),
+                iconURL: icon.flatMap(xboxHTTPSURL).map { resizedImageURL($0, width: 128, height: 128, format: "png") },
                 progressCurrent: unlocked ? nil : progressCurrent,
                 progressTarget: unlocked ? nil : progressTarget
             )
@@ -303,11 +316,37 @@ struct XboxAchievementFetcher: Sendable {
     private static func coverURL(for title: TitleEntry) -> URL? {
         let priority = ["Poster", "BoxArt", "BrandedKeyArt", "Screenshot", "TitledHeroArt"]
         return imageURL(for: title, priority: priority)
+            .map { resizedImageURL($0, width: 320, height: 480, format: "jpg") }
     }
 
     private static func heroURL(for title: TitleEntry) -> URL? {
         let priority = ["SuperHeroArt", "TitledHeroArt", "BrandedKeyArt", "Screenshot", "Poster", "BoxArt"]
         return imageURL(for: title, priority: priority)
+            .map { resizedImageURL($0, width: 1600, height: 640, format: "jpg") }
+    }
+
+    /// Asks the Microsoft image CDNs for a right-sized rendition instead of the
+    /// multi-megabyte original. Safe to apply twice (existing size params are
+    /// replaced).
+    private static func resizedImageURL(_ url: URL, width: Int, height: Int, format: String) -> URL {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        var items = (components.queryItems ?? []).filter { !["w", "h", "mode", "format", "q"].contains($0.name) }
+        if components.host == "store-images.s-microsoft.com" {
+            items.append(contentsOf: [
+                URLQueryItem(name: "w", value: "\(width)"),
+                URLQueryItem(name: "h", value: "\(height)"),
+                URLQueryItem(name: "mode", value: "crop"),
+                URLQueryItem(name: "format", value: format),
+            ])
+        } else {
+            items.append(contentsOf: [
+                URLQueryItem(name: "format", value: format),
+                URLQueryItem(name: "w", value: "\(width)"),
+                URLQueryItem(name: "h", value: "\(height)"),
+            ])
+        }
+        components.queryItems = items
+        return components.url ?? url
     }
 
     private static func imageURL(for title: TitleEntry, priority: [String]) -> URL? {
