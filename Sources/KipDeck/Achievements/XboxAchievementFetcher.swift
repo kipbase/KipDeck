@@ -361,7 +361,11 @@ struct XboxAchievementFetcher: Sendable {
         let catalogURL = URL(
             string: "https://achievements.xboxlive.com/users/xuid(\(xuid))/titleachievements?titleId=\(titleId)&maxItems=1000"
         )!
-        let catalog = try await get(Achievements360Response.self, url: catalogURL, headers: headers)
+        let catalogRaw = try await getData(url: catalogURL, headers: headers)
+        if ProcessInfo.processInfo.environment["KIPDECK_ACHIEVEMENTS_RAW_DUMP"] == "1" {
+            try? catalogRaw.write(to: URL(fileURLWithPath: "/tmp/ach_raw_360_\(titleId).json"))
+        }
+        let catalog = try JSONDecoder().decode(Achievements360Response.self, from: catalogRaw)
 
         // The catalog endpoint does not always carry the player's unlock state,
         // so merge in the earned subset when available.
@@ -386,6 +390,14 @@ struct XboxAchievementFetcher: Sendable {
             let description = secret && !unlocked
                 ? (item.lockedDescription ?? item.description ?? "")
                 : (item.description ?? "")
+            // Xbox 360 tiles are addressed by the title id and image id in
+            // hexadecimal: /global/t.<titleIdHex>/ach/0/<imageIdHex>.
+            let iconURL: URL? = item.imageId.flatMap { imageId -> URL? in
+                guard let numericTitleId = UInt32(titleId) else { return nil }
+                let titleHex = String(numericTitleId, radix: 16)
+                let imageHex = String(imageId, radix: 16)
+                return URL(string: "https://image-ssl.xboxlive.com/global/t.\(titleHex)/ach/0/\(imageHex)")
+            }
             return AchievementCache.Achievement(
                 id: id,
                 name: item.name ?? "",
@@ -394,7 +406,7 @@ struct XboxAchievementFetcher: Sendable {
                 isUnlocked: unlocked,
                 unlockedAt: timeUnlocked,
                 gamerscore: item.gamerscore ?? 0,
-                iconURL: nil,
+                iconURL: iconURL,
                 progressCurrent: nil,
                 progressTarget: nil,
                 countsTowardMythic: true
