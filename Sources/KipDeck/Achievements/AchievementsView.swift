@@ -383,6 +383,9 @@ struct AchievementsView: View {
             LazyVStack(spacing: 8) {
                 ForEach(items) { item in
                     AchievementRow(item: item)
+                        // Achievement ids repeat across games (e.g. "1", "2"),
+                        // so include the title id to keep row state separate.
+                        .id("\(game.id)-\(item.id)")
                 }
             }
         }
@@ -992,7 +995,7 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
     private let content: (Image) -> Content
     private let placeholder: () -> Placeholder
 
-    @State private var downloaded: NSImage?
+    @State private var downloaded: (url: URL, image: NSImage)?
 
     init(
         url: URL,
@@ -1006,8 +1009,10 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
 
     var body: some View {
         Group {
-            if let cached = AchievementImageStore.cachedImage(for: url) ?? downloaded {
+            if let cached = AchievementImageStore.cachedImage(for: url) {
                 content(Image(nsImage: cached))
+            } else if let downloaded, downloaded.url == url {
+                content(Image(nsImage: downloaded.image))
             } else {
                 placeholder()
                     .task(id: url) {
@@ -1020,7 +1025,8 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
     /// Pulls the image on demand and writes it to the on-disk store so later
     /// launches render it offline.
     private func downloadIfNeeded() async {
-        guard downloaded == nil, !AchievementImageStore.hasFile(for: url) else { return }
+        if let downloaded, downloaded.url == url { return }
+        guard !AchievementImageStore.hasFile(for: url) else { return }
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
         guard let (data, response) = try? await URLSession.shared.data(for: request),
@@ -1028,7 +1034,7 @@ private struct CachedRemoteImage<Content: View, Placeholder: View>: View {
               (200..<300).contains(http.statusCode),
               let image = NSImage(data: data) else { return }
         AchievementImageStore.store(data: data, for: url)
-        downloaded = image
+        downloaded = (url, image)
     }
 }
 
