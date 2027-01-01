@@ -76,11 +76,12 @@ struct AchievementCache: Codable, Sendable {
 
     private static func playtimeText(minutes: Int?) -> String? {
         guard let minutes, minutes > 0 else { return nil }
-        let hours = Double(minutes) / 60
+        let hours = minutes / 60
+        let remainder = minutes % 60
         if hours >= 1 {
-            return String(format: "%.0f 小时", hours.rounded())
+            return remainder > 0 ? "\(hours) 小时 \(remainder) 分钟" : "\(hours) 小时"
         }
-        return "\(minutes) 分钟"
+        return "\(remainder) 分钟"
     }
 }
 

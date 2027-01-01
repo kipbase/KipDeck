@@ -67,6 +67,16 @@ struct XboxAchievementFetcher: Sendable {
 
         games.sort { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
 
+        // Playtime comes from the userstats batch endpoint (MinutesPlayed).
+        let titleIds = Array(withAchievements.prefix(maxDetailTitles)).map(\.titleId)
+        let playtimes = await Self.fetchPlaytime(titleIds: titleIds, xuid: xuid, client: client, log: log)
+        for index in games.indices {
+            if let minutes = playtimes[games[index].titleId] {
+                games[index].playtimeMinutes = minutes
+            }
+        }
+        log("playtime: \(playtimes.count) of \(titleIds.count) titles report minutes")
+
         // Pull artwork into the local cache so the window opens offline.
         var imageURLs: [URL] = []
         var seenImages = Set<URL>()
@@ -106,6 +116,70 @@ struct XboxAchievementFetcher: Sendable {
         }
         let response = try JSONDecoder().decode(TitleHistoryResponse.self, from: raw)
         return response.titles
+    }
+
+    // MARK: - Playtime
+
+    /// `POST userstats.xboxlive.com/batch` with `MinutesPlayed` per title id.
+    /// Accepts up to ~100 titles per call, so the whole library takes two.
+    private static func fetchPlaytime(
+        titleIds: [String],
+        xuid: String,
+        client: XboxLiveClient,
+        log: @escaping @Sendable (String) -> Void
+    ) async -> [String: Int] {
+        var result: [String: Int] = [:]
+        guard !titleIds.isEmpty else { return result }
+        do {
+            var headers = try await client.webHeaders(contractVersion: 2)
+            headers["Content-Type"] = "application/json"
+            var start = 0
+            while start < titleIds.count {
+                let chunk = Array(titleIds[start..<min(start + 100, titleIds.count)])
+                start += 100
+                let body: [String: Any] = [
+                    "arrangebyfield": "xuid",
+                    "xuids": [xuid],
+                    "stats": chunk.map { ["name": "MinutesPlayed", "titleId": $0] },
+                ]
+                let payload = try JSONSerialization.data(withJSONObject: body)
+                var request = URLRequest(url: URL(string: "https://userstats.xboxlive.com/batch")!)
+                request.httpMethod = "POST"
+                request.httpBody = payload
+                request.timeoutInterval = 30
+                for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+                    log("playtime batch HTTP \(code): \(String(decoding: data.prefix(200), as: UTF8.self))")
+                    continue
+                }
+                let decoded = try JSONDecoder().decode(UserStatsResponse.self, from: data)
+                for list in decoded.statlistscollection ?? [] {
+                    for stat in list.stats ?? [] {
+                        if let titleId = stat.titleid, let minutes = stat.value.flatMap(Int.init) {
+                            result[titleId] = minutes
+                        }
+                    }
+                }
+            }
+        } catch {
+            log("playtime failed: \(error.localizedDescription)")
+        }
+        return result
+    }
+
+    private struct UserStatsResponse: Decodable {
+        let statlistscollection: [StatList]?
+
+        struct StatList: Decodable {
+            let stats: [Stat]?
+        }
+
+        struct Stat: Decodable {
+            let titleid: String?
+            let value: String?
+        }
     }
 
     // MARK: - Per-title achievements

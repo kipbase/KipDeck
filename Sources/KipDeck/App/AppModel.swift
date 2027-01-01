@@ -453,6 +453,7 @@ final class AppModel {
            let linked = xboxLinkedAccounts.first(where: { $0.id == target.xuid }) {
             await fetchAndCacheAchievements(for: target, account: linked)
         }
+
         #endif
     }
 
