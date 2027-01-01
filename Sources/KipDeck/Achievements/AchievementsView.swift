@@ -339,6 +339,7 @@ private struct GameListRow: View {
 
     @Environment(\.localization) private var l10n
     @Environment(\.showAchievementPreview) private var showPreview
+    @State private var isCoverHovered = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -347,6 +348,14 @@ private struct GameListRow: View {
             GameCoverView(assetName: game.coverAsset, url: game.coverURL, cornerRadius: 6)
                 .frame(width: 58, height: 87)
                 .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(Color.appXboxGreen.opacity(isCoverHovered ? 0.9 : 0), lineWidth: 1.5)
+                )
+                .shadow(color: Color.appXboxGreen.opacity(isCoverHovered ? 0.7 : 0), radius: isCoverHovered ? 9 : 0)
+                .scaleEffect(isCoverHovered ? 1.03 : 1)
+                .animation(.easeOut(duration: 0.16), value: isCoverHovered)
+                .onHover { isCoverHovered = $0 }
                 .onTapGesture {
                     if let url = game.coverURL {
                         showPreview(originalResolutionURL(url), .cover)
@@ -550,11 +559,20 @@ private struct AchievementRow: View {
 
     @Environment(\.localization) private var l10n
     @Environment(\.showAchievementPreview) private var showPreview
+    @State private var isIconHovered = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             iconTile
                 .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.appXboxGreen.opacity(isIconHovered ? 0.9 : 0), lineWidth: 1.5)
+                )
+                .shadow(color: Color.appXboxGreen.opacity(isIconHovered ? 0.7 : 0), radius: isIconHovered ? 9 : 0)
+                .scaleEffect(isIconHovered ? 1.04 : 1)
+                .animation(.easeOut(duration: 0.16), value: isIconHovered)
+                .onHover { isIconHovered = $0 }
                 .onTapGesture {
                     if let url = item.iconURL {
                         showPreview(originalResolutionURL(url), .icon)
