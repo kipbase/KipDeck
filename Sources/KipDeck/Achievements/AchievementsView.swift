@@ -222,10 +222,11 @@ struct AchievementsView: View {
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
                 HStack(spacing: 4) {
-                    Image(systemName: "trophy.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Color.appAccentText)
-                    Text("\(accountGamerscore.formatted()) G · \(l10n.t("XBOX 成就"))")
+                    Image("GamerscoreBadge")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 11, height: 11)
+                    Text("\(accountGamerscore.formatted()) · \(l10n.t("XBOX 成就"))")
                         .font(.system(size: 11))
                         .foregroundStyle(Color.appTextSecondary)
                         .lineLimit(1)
@@ -768,9 +769,15 @@ private struct AchievementRow: View {
             Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 6) {
-                Text("\(item.gamerscore) G")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextTertiary)
+                HStack(spacing: 2) {
+                    Text("\(item.gamerscore)")
+                    Image("GamerscoreBadge")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
+                }
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextTertiary)
                 Image(systemName: item.isUnlocked ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(item.isUnlocked ? Color.appAccentText : Color.appTextMuted)
