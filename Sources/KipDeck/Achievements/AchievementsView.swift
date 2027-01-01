@@ -431,7 +431,14 @@ private struct GameListRow: View {
                 .help(isSelected ? l10n.t("查看大图") : game.title)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .center, spacing: 5) {
+                    if game.showsMythicBadge {
+                        Image("MythicBadge")
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: 16, height: 16)
+                    }
                     Text(game.title)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Color.appTextPrimary)
@@ -494,11 +501,21 @@ private struct GameHeroHeader: View {
                 )
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(game.title)
-                        .font(.system(size: 29, weight: .bold))
-                        .foregroundStyle(Color.appTextPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    HStack(alignment: .center, spacing: 9) {
+                        if game.showsMythicBadge {
+                            Image("MythicBadge")
+                                .resizable()
+                                .interpolation(.high)
+                                .scaledToFit()
+                                .frame(width: 30, height: 30)
+                                .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
+                        }
+                        Text(game.title)
+                            .font(.system(size: 29, weight: .bold))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
 
                     Text("\(game.developer) · \(game.releaseYear)")
                         .font(.system(size: 12, weight: .medium))

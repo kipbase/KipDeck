@@ -76,4 +76,9 @@ struct AchievementGame: Identifiable, Hashable {
         let total = mythicTotalCount
         return total > 0 ? Double(mythicUnlockedCount) / Double(total) : 0
     }
+
+    /// Whether the title's Mythic emblem should be shown next to its name.
+    var showsMythicBadge: Bool {
+        isMythic || (mythicTotalCount > 0 && mythicUnlockedCount >= mythicTotalCount)
+    }
 }
