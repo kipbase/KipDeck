@@ -721,7 +721,7 @@ private struct AchievementRow: View {
                 }
                 .help(hidesSecret ? l10n.t("点击显示此成就") : l10n.t("查看大图"))
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(displayName)
                         .font(.system(size: 14.5, weight: .semibold))
@@ -764,6 +764,7 @@ private struct AchievementRow: View {
                         .padding(.top, 1)
                 }
             }
+            .frame(minHeight: 73.5, alignment: .topLeading)
 
             Spacer(minLength: 8)
 
